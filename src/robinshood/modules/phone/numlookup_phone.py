@@ -38,13 +38,17 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     carrier = data.get("carrier")
     if carrier:
         findings.append(
-            Finding(type="carrier", value=carrier, module=MODULE.name, target=target, source_url=url)
+            Finding(
+                type="carrier", value=carrier, module=MODULE.name, target=target, source_url=url
+            )
         )
 
     line_type = data.get("line_type")
     if line_type and line_type != "N/A":
         findings.append(
-            Finding(type="line_type", value=line_type, module=MODULE.name, target=target, source_url=url)
+            Finding(
+                type="line_type", value=line_type, module=MODULE.name, target=target, source_url=url
+            )
         )
 
     location = data.get("location")
@@ -53,7 +57,11 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     if geo:
         findings.append(
             Finding(
-                type="geo", value=geo, module=MODULE.name, target=target, source_url=url,
+                type="geo",
+                value=geo,
+                module=MODULE.name,
+                target=target,
+                source_url=url,
                 raw={"country_code": data.get("country_code")},
             )
         )

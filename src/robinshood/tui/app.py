@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import contextlib
-import functools
 import os
 from pathlib import Path
 
@@ -12,19 +10,22 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Checkbox, DataTable, Footer, Input, OptionList, RichLog, Static
 from textual.widgets.option_list import Option
 
-from robinshood.core.case import Case, slugify
-from robinshood.core.detect import detect_target_type
-from robinshood.core.egress import EgressLog, logged_exec
-from robinshood.core.http import build_client
+from robinshood.core.case import Case
+from robinshood.core.detect import detect_target_type, validate_target
+from robinshood.core.execution import module_context
 from robinshood.core.pivot import suggest_next
+from robinshood.core.redaction import redact
 from robinshood.core.registry import Registry, load_registry
 from robinshood.core.runner import run_module
-from robinshood.core.shell import proxy_env, run_command
 from robinshood.core.sweep import SweepError, run_sweep, select_modules
-from robinshood.core.tor import DEFAULT_CONTROL_ADDR, TorControlError, new_identity
-from robinshood.core.types import ModuleResult, RunContext
+from robinshood.core.tor import (
+    DEFAULT_CONTROL_ADDR,
+    TorControlError,
+    new_identity,
+    require_rotation_proxy,
+)
+from robinshood.core.types import ModuleResult
 from robinshood.tui.widgets import ConfirmModal
-
 
 # Display cap for the results table. Findings are recorded to disk uncapped;
 # this only bounds how many rows the UI renders in one go.
@@ -67,17 +68,7 @@ class RobinshoodApp(App):
         self.tor_control_password = tor_control_password
         self.registry: Registry = load_registry()
         self.user_agent = user_agent
-        # One EgressLog for the app's lifetime, shared by every single-run module
-        # call — its current_module/current_tor_rotated fields are set fresh
-        # immediately before each run_module() call, since this client (and this
-        # log) outlives any one of them.
-        self.egress_log = EgressLog()
-        self.http_client = build_client(proxy=proxy, user_agent=user_agent, egress_log=self.egress_log)
-        # Kept unwrapped too: sweep builds a fresh EgressLog per module (like
-        # its CacheStats), so it needs to wrap this itself rather than reuse
-        # the single app-wide self.exec_fn.
-        self.base_exec_fn = run_command if not proxy else functools.partial(run_command, env=proxy_env(proxy))
-        self.exec_fn = logged_exec(self.base_exec_fn, self.egress_log, proxy)
+        self._run_in_progress = False
 
     def compose(self) -> ComposeResult:
         with Horizontal():
@@ -103,15 +94,13 @@ class RobinshoodApp(App):
         table.add_columns("type", "value", "module", "confidence")
         self._refresh_module_list()
 
-    def on_unmount(self) -> None:
-        self.http_client.close()
-
     def _refresh_module_list(self, filter_type: str | None = None) -> None:
         option_list = self.query_one("#module-list", OptionList)
         option_list.clear_options()
         for category, entries in sorted(self.registry.by_category().items()):
             visible = [
-                e for e in sorted(entries, key=lambda e: e.spec.name)
+                e
+                for e in sorted(entries, key=lambda e: e.spec.name)
                 if not filter_type or e.spec.consumes == filter_type
             ]
             if not visible:
@@ -143,7 +132,7 @@ class RobinshoodApp(App):
         if not target:
             log.write("Enter a target above before selecting a module.")
             return
-        if module_name not in self.registry:
+        if module_name is None or module_name not in self.registry:
             return
         self._confirm_and_run(module_name, target)
 
@@ -153,6 +142,11 @@ class RobinshoodApp(App):
     async def _confirm_and_run(self, module_name: str, target: str) -> None:
         log = self.query_one("#run-log", RichLog)
         entry = self.registry[module_name]
+        try:
+            validate_target(target, entry.spec.consumes)
+        except ValueError as exc:
+            log.write(str(exc))
+            return
         if not entry.spec.passive:
             proceed = await self.push_screen_wait(
                 ConfirmModal(
@@ -165,7 +159,11 @@ class RobinshoodApp(App):
                 return
 
         tor_rotate = self.query_one("#tor-rotate-checkbox", Checkbox).value
-        log.write(f"running [bold]{entry.spec.name}[/bold] -> {target} ...")
+        log.write(f"running [bold]{entry.spec.name}[/bold] -> {redact(target)} ...")
+        if self._run_in_progress:
+            self._write_run_log("A run is already in progress.")
+            return
+        self._run_in_progress = True
         self._execute(entry.spec.name, target, tor_rotate)
 
     # push_screen_wait needs a worker, and the confirm must resolve on the main
@@ -187,7 +185,7 @@ class RobinshoodApp(App):
         for entry, missing in skipped:
             log.write(f"[dim]skipping {entry.spec.name}: needs {', '.join(missing)}[/dim]")
         if not entries:
-            log.write(f"No runnable modules for {target}.")
+            log.write(f"No runnable modules for {redact(target)}.")
             return
 
         # One batched confirm for the whole sweep, not one modal per module.
@@ -205,52 +203,59 @@ class RobinshoodApp(App):
                 return
 
         tor_rotate = self.query_one("#tor-rotate-checkbox", Checkbox).value
-        log.write(f"sweeping [bold]{target}[/bold] with {len(entries)} module(s) ...")
+        log.write(f"sweeping [bold]{redact(target)}[/bold] with {len(entries)} module(s) ...")
+        if self._run_in_progress:
+            self._write_run_log("A run is already in progress.")
+            return
+        self._run_in_progress = True
         self._execute_sweep([e.spec.name for e in entries], target, tor_rotate)
 
     @work(thread=True, exclusive=False)
     def _execute_sweep(self, module_names: list[str], target: str, tor_rotate: bool) -> None:
+        try:
+            self._execute_sweep_worker(module_names, target, tor_rotate)
+        except (OSError, ValueError) as exc:
+            self.call_from_thread(self._write_run_log, redact(str(exc)))
+        finally:
+            self.call_from_thread(self._finish_run)
+
+    def _execute_sweep_worker(self, module_names: list[str], target: str, tor_rotate: bool) -> None:
         if tor_rotate:
+            if any(self.registry[name].spec.requires_bin for name in module_names):
+                self.call_from_thread(
+                    self._write_run_log, "Cannot verify required routing for external binaries."
+                )
+                return
             if not self._rotate_or_block():
                 return
             self.call_from_thread(
-                self._log, "[dim](one circuit, shared by every module in this sweep)[/dim]"
+                self._write_run_log,
+                "[dim](one circuit, shared by every module in this sweep)[/dim]",
             )
 
         entries = [self.registry[name] for name in module_names]
 
-        @contextlib.contextmanager
         def ctx_factory(entry):
-            """One client per module: a slow source's http_timeout applies to it
-            alone, and each module gets its own CacheStats/EgressLog instead of
-            racing — this sweep's Tor state is fixed for its whole run, so it's
-            set once here rather than mutated per-module like _execute does."""
-            egress_log = EgressLog()
-            egress_log.current_tor_rotated = tor_rotate
-            with build_client(
-                timeout=entry.spec.http_timeout or 15.0,
+            return module_context(
+                entry.spec,
                 proxy=self.proxy,
                 user_agent=self.user_agent,
-                egress_log=egress_log,
-            ) as client:
-                yield RunContext(
-                    http=client, env=dict(os.environ),
-                    exec=logged_exec(self.base_exec_fn, egress_log, self.proxy),
-                    egress_log=egress_log,
-                )
+                tor_rotated=tor_rotate,
+            )
 
         def progress(result: ModuleResult) -> None:
             mark = "OK" if result.ok else "FAILED"
             detail = result.error if result.error else f"{len(result.findings)} finding(s)"
             self.call_from_thread(
-                self._log, f"{mark} {result.module} ({result.duration_ms:.0f}ms) — {detail}"
+                self._write_run_log,
+                f"{mark} {result.module} ({result.duration_ms:.0f}ms) — {detail}",
             )
 
         results = run_sweep(entries, target, ctx_factory, on_result=progress)
 
         # Sorted order in, serial recording — so findings.jsonl doesn't depend
         # on which module finished first.
-        case = Case.open(self.cases_root, target)
+        case = Case.open(self.cases_root, redact(target))
         for result in results:
             case.record_result(result)
 
@@ -261,7 +266,9 @@ class RobinshoodApp(App):
             self._add_result_rows(result)
         ok = sum(1 for r in results if r.ok)
         total = sum(len(r.findings) for r in results)
-        self._log(f"[bold]sweep complete: {ok}/{len(results)} ok · {total:,} finding(s)[/bold]")
+        self._write_run_log(
+            f"[bold]sweep complete: {ok}/{len(results)} ok · {total:,} finding(s)[/bold]"
+        )
 
         all_findings = [f for r in results for f in r.findings]
         self._update_pivots(all_findings)
@@ -269,40 +276,49 @@ class RobinshoodApp(App):
     def _rotate_or_block(self) -> bool:
         """Blocked, not degraded: running without the rotation the user asked
         for would look protected when it wasn't."""
-        if not self.proxy:
-            self.call_from_thread(
-                self._log,
-                "Tor checkbox is on but no --proxy is set — this run isn't "
-                "routed through Tor to use the new circuit",
-            )
         try:
+            require_rotation_proxy(self.proxy)
             new_identity(self.tor_control_addr, self.tor_control_password)
-            self.call_from_thread(self._log, "new tor circuit requested")
+            self.call_from_thread(self._write_run_log, "new tor circuit requested")
             return True
         except TorControlError as exc:
-            self.call_from_thread(self._log, f"{exc} — run blocked")
+            self.call_from_thread(self._write_run_log, f"{redact(str(exc))} — run blocked")
             return False
 
-    def _log(self, message: str) -> None:
+    def _finish_run(self) -> None:
+        self._run_in_progress = False
+
+    def _write_run_log(self, message: str) -> None:
         self.query_one("#run-log", RichLog).write(message)
 
     @work(thread=True, exclusive=False)
     def _execute(self, module_name: str, target: str, tor_rotate: bool) -> None:
+        try:
+            self._execute_worker(module_name, target, tor_rotate)
+        except (OSError, ValueError) as exc:
+            self.call_from_thread(self._write_run_log, redact(str(exc)))
+        finally:
+            self.call_from_thread(self._finish_run)
+
+    def _execute_worker(self, module_name: str, target: str, tor_rotate: bool) -> None:
+        if tor_rotate and self.registry[module_name].spec.requires_bin:
+            self.call_from_thread(
+                self._write_run_log, "Cannot verify required routing for external binaries."
+            )
+            return
         if tor_rotate and not self._rotate_or_block():
             return
 
-        # Set fresh before this specific run: self.http_client/self.egress_log
-        # persist across every module the user runs in this session.
-        self.egress_log.current_tor_rotated = tor_rotate
-
         entry = self.registry[module_name]
-        ctx = RunContext(
-            http=self.http_client, env=dict(os.environ), exec=self.exec_fn,
-            egress_log=self.egress_log,
-        )
-        result = run_module(entry, target, ctx)
+        with module_context(
+            entry.spec,
+            proxy=self.proxy,
+            user_agent=self.user_agent,
+            tor_rotated=tor_rotate,
+        ) as ctx:
+            result = run_module(entry, target, ctx)
 
-        case = Case.open(self.cases_root, target)
+        case = Case.open(self.cases_root, redact(target))
         case.record_result(result)
 
         self.call_from_thread(self._on_result, result)
@@ -345,7 +361,7 @@ class RobinshoodApp(App):
         if hidden > 0:
             log.write(
                 f"[dim]showing first {MAX_DISPLAYED_ROWS:,} of {len(result.findings):,} — "
-                f"all of them are in cases/{slugify(result.target)}/findings.jsonl[/dim]"
+                "all findings are in the case evidence directory[/dim]"
             )
 
     def _update_pivots(self, findings: list) -> None:

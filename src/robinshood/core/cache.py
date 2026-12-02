@@ -3,12 +3,17 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
+import tempfile
 import time
 import urllib.parse
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import httpx
+
+from robinshood.core.redaction import sensitive_name
 
 # Only responses that are safe to replay. A POST is never cached, and a non-200
 # is never stored — a 404 or a 500 is a fact about a moment, not a durable one.
@@ -38,8 +43,23 @@ def cache_key(request: httpx.Request) -> str:
     """Query parameters are sorted so the same lookup expressed in a different
     parameter order is one cache entry, not two."""
     url = request.url
-    query = urllib.parse.urlencode(sorted(urllib.parse.parse_qsl(url.query.decode())))
-    canonical = f"{request.method} {url.scheme}://{url.host}{url.path}?{query}"
+    query = urllib.parse.urlencode(
+        sorted(
+            urllib.parse.parse_qsl(url.query.decode(), keep_blank_values=True),
+            key=lambda pair: pair[0],
+        )
+    )
+    canonical = repr(
+        (
+            request.method,
+            url.scheme,
+            url.host,
+            url.port,
+            url.raw_path.split(b"?", 1)[0],
+            query,
+            sorted(request.headers.multi_items()),
+        )
+    )
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
@@ -66,10 +86,19 @@ class CachingTransport(httpx.BaseTransport):
         self.stats = stats if stats is not None else CacheStats()
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
-        if self._ttl <= 0 or request.method not in CACHEABLE_METHODS:
+        if (
+            self._ttl <= 0
+            or request.method not in CACHEABLE_METHODS
+            or request.url.username
+            or request.url.password
+            or any(sensitive_name(name) for name in request.headers)
+            or any(sensitive_name(name) for name in request.url.params)
+            or "cache-control" in request.headers
+            or "pragma" in request.headers
+        ):
             return self._inner.handle_request(request)
 
-        path = self._dir / f"{cache_key(request)}.json"
+        path = self._dir / f"v2-{cache_key(request)}.json"
         cached = self._load(path)
         if cached is not None:
             entry, age = cached
@@ -84,7 +113,14 @@ class CachingTransport(httpx.BaseTransport):
 
         self.stats.misses += 1
         response = self._inner.handle_request(request)
-        if response.status_code not in CACHEABLE_STATUS:
+        if (
+            response.status_code not in CACHEABLE_STATUS
+            or any(
+                name in response.headers
+                for name in ("vary", "set-cookie", "expires", "age", "pragma")
+            )
+            or "cache-control" in response.headers
+        ):
             return response
 
         body = response.read()
@@ -101,12 +137,16 @@ class CachingTransport(httpx.BaseTransport):
     def _load(self, path: Path) -> tuple[dict, float] | None:
         try:
             entry = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            # A truncated or hand-edited entry is a miss, never an error — the
-            # cache is an optimization and must never break a run.
+            if entry["status"] not in CACHEABLE_STATUS:
+                return None
+            if not isinstance(entry["headers"], list):
+                return None
+            httpx.Headers(entry["headers"])
+            base64.b64decode(entry["body"], validate=True)
+            age = time.time() - float(entry["stored_at"])
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
             return None
-        age = time.time() - float(entry.get("stored_at", 0))
-        if age > self._ttl:
+        if not math.isfinite(age) or not 0 <= age <= self._ttl:
             return None
         return entry, age
 
@@ -121,15 +161,17 @@ class CachingTransport(httpx.BaseTransport):
             "headers": self._replayable_headers(response),
             "body": base64.b64encode(body).decode("ascii"),
         }
+        tmp = None
         try:
-            self._dir.mkdir(parents=True, exist_ok=True)
-            # Write-then-rename so a crash mid-write can't leave a torn entry
-            # that a later run would read as valid.
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(entry), encoding="utf-8")
+            self._dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", dir=self._dir, delete=False) as fh:
+                tmp = Path(fh.name)
+                json.dump(entry, fh)
             tmp.replace(path)
         except OSError:
-            pass  # An unwritable cache dir degrades to no caching, never a failure.
+            if tmp is not None:
+                with suppress(OSError):
+                    tmp.unlink(missing_ok=True)
 
     def close(self) -> None:
         self._inner.close()

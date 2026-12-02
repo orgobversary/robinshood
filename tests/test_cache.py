@@ -4,6 +4,7 @@ import json
 import time
 
 import httpx
+import pytest
 
 from robinshood.core.cache import CacheStats, CachingTransport, cache_key
 from robinshood.core.case import Case
@@ -160,3 +161,47 @@ def test_cache_stats_absent_means_no_cache_claims(tmp_path):
         result = run_module(_module_entry(), "example.com", RunContext(http=client, env={}))
     assert result.cached_responses == 0
     assert result.max_cache_age_s is None
+
+
+def test_credentials_bypass_existing_cache_and_disk_writes(tmp_path):
+    client, calls, transport = _client(tmp_path, ttl=3600)
+    with client:
+        client.get("https://example.com/resource")
+        for header in ("Authorization", "Cookie", "HIBP-API-Key"):
+            client.get("https://example.com/resource", headers={header: "fixture-value"})
+        for key in ("api_key", "access_token"):
+            client.get("https://example.com/resource", params={key: "fixture-value"})
+        client.get("https://example.com/resource")
+    assert len(calls) == 6
+    assert transport.stats.hits == 1
+    assert len(list((tmp_path / "cache").glob("*.json"))) == 1
+
+
+def test_ports_and_repeated_parameter_order_have_distinct_cache_keys():
+    key = lambda url: cache_key(httpx.Request("GET", url))  # noqa: E731
+    assert key("https://example.com:8443/a") != key("https://example.com/a")
+    assert key("https://example.com/a?q=1&q=2") != key("https://example.com/a?q=2&q=1")
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("Cache-Control", "no-store"),
+        ("Cache-Control", "private"),
+        ("Vary", "Accept"),
+        ("Set-Cookie", "session=fixture"),
+    ],
+)
+def test_restricted_responses_are_not_replayed(tmp_path, name, value):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, headers={name: value}, text="fixture")
+
+    inner = httpx.MockTransport(handler)
+    with httpx.Client(transport=CachingTransport(inner, tmp_path, ttl=3600)) as client:
+        client.get("https://example.com/a")
+        client.get("https://example.com/a")
+    assert len(calls) == 2
+    assert not list(tmp_path.glob("*.json"))

@@ -122,3 +122,25 @@ blocks the run.
 If a moved or copied virtual environment reports a bad interpreter, delete that
 generated `.venv` directory and recreate it in the current checkout. Virtual
 environments are not portable project artifacts.
+
+## Optional tool versions and licenses
+
+The installer pins these upstream versions. Existing commands on `PATH` are
+reported and reused. Check the installed version separately when verifying a
+specific wrapper.
+
+| Tool | Default pin | Upstream license |
+| --- | --- | --- |
+| Sherlock | 0.16.2 | [MIT](https://github.com/sherlock-project/sherlock/blob/v0.16.2/LICENSE) |
+| Maigret | 0.6.7 | [MIT](https://github.com/soxoj/maigret/blob/v0.6.7/LICENSE) |
+| Subfinder | 2.15.0 | [MIT](https://github.com/projectdiscovery/subfinder/blob/v2.15.0/LICENSE.md) |
+| Amass | 4.2.0 | [Apache-2.0](https://github.com/owasp-amass/amass/blob/v4.2.0/LICENSE) |
+| gau | 2.2.4 | [MIT](https://github.com/lc/gau/blob/v2.2.4/LICENSE) |
+| ProjectDiscovery httpx | 1.6.10 | [MIT](https://github.com/projectdiscovery/httpx/blob/v1.6.10/LICENSE.md) |
+| Photon | `c8d2566841d69a268b244609921143d84b72b0c6` | [GPL-3.0](https://github.com/s0md3v/Photon/blob/c8d2566841d69a268b244609921143d84b72b0c6/LICENSE.md) |
+
+The Python tools use pipx or an isolated venv. The Go installs use the toolchain
+required by the pinned upstream release. The Subfinder release-binary fallback
+supports Linux x86-64 and ARM64 and verifies the archive against upstream
+checksums. The offline suite checks wrapper argument and output contracts with
+fixtures. Python transitive dependencies can vary across installations.

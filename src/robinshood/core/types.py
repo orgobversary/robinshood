@@ -4,6 +4,7 @@ import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
+from uuid import uuid4
 
 import httpx
 
@@ -39,9 +40,7 @@ class ModuleOption:
         if not self.name or not self.name.replace("_", "").isalnum():
             raise ValueError(f"invalid module option name {self.name!r}")
         if self.kind not in OPTION_KINDS:
-            raise ValueError(
-                f"option {self.name!r}: kind must be one of {sorted(OPTION_KINDS)}"
-            )
+            raise ValueError(f"option {self.name!r}: kind must be one of {sorted(OPTION_KINDS)}")
         if self.kind in {"choice", "choice_list"} and not self.choices:
             raise ValueError(f"option {self.name!r}: {self.kind} requires choices")
         if self.kind not in {"choice", "choice_list"} and self.choices:
@@ -129,6 +128,8 @@ class ModuleResult:
     # modules, which binary it invoked). Empty when egress logging isn't wired
     # up for this call site.
     contacts: list = field(default_factory=list)
+    run_id: str = field(default_factory=lambda: str(uuid4()))
+    source: str = ""
 
 
 @dataclass

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from robinshood.core.case import Case, slugify
+from robinshood.core.egress import ContactEvent
 from robinshood.core.types import Finding, ModuleResult
 
 
@@ -86,22 +87,26 @@ def test_bulk_findings_written_in_one_open(tmp_path, monkeypatch):
     thousands, and per-finding opens turned one append into 25k syscalls."""
     case = Case.open(tmp_path, "example.com")
     findings = [
-        Finding(type="domain", value=f"host{i}.example.com", module="subfinder", target="example.com")
+        Finding(
+            type="domain", value=f"host{i}.example.com", module="subfinder", target="example.com"
+        )
         for i in range(500)
     ]
 
-    real_open = type(case.findings_path).open
+    import os
+
+    real_open = os.open
     opens = []
 
-    def counting_open(self, *args, **kwargs):
-        if self == case.findings_path:
-            opens.append(args[0] if args else kwargs.get("mode", "r"))
-        return real_open(self, *args, **kwargs)
+    def counting_open(path, flags, *args, **kwargs):
+        if path == case.findings_path:
+            opens.append(flags)
+        return real_open(path, flags, *args, **kwargs)
 
-    monkeypatch.setattr(type(case.findings_path), "open", counting_open)
+    monkeypatch.setattr(os, "open", counting_open)
     case.record_result(_result(findings))
 
-    assert opens == ["a"]
+    assert opens == [os.O_WRONLY | os.O_APPEND | os.O_CREAT]
     assert [f["value"] for f in case.load_findings()] == [f.value for f in findings]
 
 
@@ -123,8 +128,6 @@ def test_blank_lines_in_jsonl_are_skipped(tmp_path):
 
 # ── contacts.jsonl ───────────────────────────────────────────────────────
 
-from robinshood.core.egress import ContactEvent
-
 
 def _result_with_contacts(contacts):
     r = _result([])
@@ -135,9 +138,14 @@ def _result_with_contacts(contacts):
 def test_contacts_are_recorded_and_reloaded(tmp_path):
     case = Case.open(tmp_path, "example.com")
     contact = ContactEvent(
-        timestamp="2026-01-01T00:00:00Z", module="dns_doh", kind="http",
-        destination="https://dns.google/resolve?name=example.com", proxy=None,
-        user_agent="robinshood/0.1", tor_rotated=False, status="200",
+        timestamp="2026-01-01T00:00:00Z",
+        module="dns_doh",
+        kind="http",
+        destination="https://dns.google/resolve?name=example.com",
+        proxy=None,
+        user_agent="robinshood/0.1",
+        tor_rotated=False,
+        status="200",
     )
     case.record_result(_result_with_contacts([contact]))
 
@@ -164,3 +172,65 @@ def test_contacts_append_across_runs(tmp_path):
     case.record_result(_result_with_contacts([c1]))
     case.record_result(_result_with_contacts([c2]))
     assert len(case.load_contacts()) == 2
+
+
+def test_recovery_rolls_back_incomplete_run(tmp_path, monkeypatch):
+    case = Case.open(tmp_path, "example.com")
+    committed = _result([])
+    case.record_result(committed)
+
+    def fail_after_evidence(*args):
+        raise OSError("simulated interruption")
+
+    monkeypatch.setattr(case, "_append_findings", fail_after_evidence)
+    import pytest
+
+    with pytest.raises(OSError, match="simulated interruption"):
+        case.record_result(_result([]))
+    assert [row["run_id"] for row in case.load_evidence()] == [committed.run_id]
+    assert not (case.dir / ".pending-run").exists()
+
+
+def test_case_identity_distinguishes_targets_with_same_slug(tmp_path):
+    dotted = Case.open(tmp_path, "example.com")
+    dashed = Case.open(tmp_path, "example-com")
+    assert dotted.slug != dashed.slug
+    assert Case.open(tmp_path, "example-com").slug == dashed.slug
+    assert Case.open(tmp_path, dotted.slug, explicit=True).slug == dotted.slug
+
+
+def test_case_retention_dry_run_and_apply(tmp_path):
+    case = Case.open(tmp_path, "example.com")
+    case.record_result(_result([]))
+    cutoff = case.evidence_path.stat().st_mtime + 1
+    assert case.prune_if_expired(cutoff, apply=False)
+    assert case.load_evidence()
+    assert case.prune_if_expired(cutoff, apply=True)
+    assert not case.load_evidence()
+
+
+def test_concurrent_case_writers_and_snapshot_reads(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    case = Case.open(tmp_path, "example.com")
+    finding = Finding(type="ip", value="192.0.2.1", module="dns_doh", target="example.com")
+
+    def append_and_check(_):
+        Case(tmp_path, case.slug).record_result(_result([finding]))
+        findings, evidence, _, _ = case.load_snapshot()
+        assert [row["run_id"] for row in findings] == [row["run_id"] for row in evidence]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(append_and_check, range(16)))
+    assert len(case.load_evidence()) == 16
+
+
+def test_case_access_finishes_interrupted_retention(tmp_path):
+    case = Case.open(tmp_path, "example.com")
+    finding = Finding(type="ip", value="192.0.2.2", module="dns_doh", target="example.com")
+    case.record_result(_result([finding]))
+    (case.dir / ".pending-prune").touch()
+    case.evidence_path.unlink()
+    assert case.load_snapshot() == ([], [], [], [])
+    assert not (case.dir / ".pending-prune").exists()
+    assert Case.open(tmp_path, "example.com").dir == case.dir

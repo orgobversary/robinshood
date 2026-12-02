@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import httpx
+
 from robinshood.core.types import Finding, ModuleSpec, RunContext
 
 MODULE = ModuleSpec(
@@ -24,7 +26,10 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     if prefix:
         findings.append(
             Finding(
-                type="prefix", value=prefix, module=MODULE.name, target=target,
+                type="prefix",
+                value=prefix,
+                module=MODULE.name,
+                target=target,
                 source_url=f"{net_url}?resource={target}",
             )
         )
@@ -38,12 +43,16 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
             overview = ctx.http.get(overview_url, params={"resource": f"AS{asn}"})
             if overview.status_code == 200:
                 raw["holder"] = overview.json().get("data", {}).get("holder")
-        except Exception:  # noqa: BLE001 - the enrichment call is optional, never fatal
+        except (httpx.HTTPError, ValueError):
             pass
         findings.append(
             Finding(
-                type="asn", value=str(asn), module=MODULE.name, target=target,
-                source_url=f"{net_url}?resource={target}", raw=raw or None,
+                type="asn",
+                value=str(asn),
+                module=MODULE.name,
+                target=target,
+                source_url=f"{net_url}?resource={target}",
+                raw=raw or None,
             )
         )
     return findings

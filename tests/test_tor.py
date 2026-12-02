@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import argparse
-import socket
-import threading
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -10,62 +9,36 @@ from robinshood.cli import _tor_control_addr, _tor_control_password, _tor_rotate
 from robinshood.core.tor import TorControlError, new_identity
 
 
-def _fake_control_server(port: int, *, reject_auth: bool = False, reject_signal: bool = False):
-    """A minimal stand-in for Tor's control port — enough to exercise
-    new_identity()'s wire protocol without a real Tor daemon."""
-    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("127.0.0.1", port))
-    srv.listen(1)
-    ready = threading.Event()
-
-    def _serve():
-        ready.set()
-        conn, _ = srv.accept()
-        try:
-            fh = conn.makefile("rw", encoding="ascii", newline="\r\n")
-            fh.readline()  # AUTHENTICATE "..."
-            fh.write("515 Authentication failed\r\n" if reject_auth else "250 OK\r\n")
-            fh.flush()
-            if reject_auth:
-                return
-            fh.readline()  # SIGNAL NEWNYM
-            fh.write("552 Unrecognized signal\r\n" if reject_signal else "250 OK\r\n")
-            fh.flush()
-        finally:
-            conn.close()
-            srv.close()
-
-    thread = threading.Thread(target=_serve, daemon=True)
-    thread.start()
-    ready.wait()
-    return thread
+@pytest.mark.parametrize(
+    ("responses", "error", "commands"),
+    [
+        (["250 OK", "250 OK"], None, ['AUTHENTICATE ""', "SIGNAL NEWNYM"]),
+        (["515 Authentication failed"], "authentication failed", ['AUTHENTICATE ""']),
+        (
+            ["250 OK", "552 Unrecognized signal"],
+            "NEWNYM signal failed",
+            ['AUTHENTICATE ""', "SIGNAL NEWNYM"],
+        ),
+    ],
+)
+def test_control_protocol(monkeypatch, responses, error, commands):
+    connect = MagicMock()
+    stream = connect.return_value.__enter__.return_value.makefile.return_value
+    stream.readline.side_effect = [response + "\r\n" for response in responses]
+    monkeypatch.setattr("socket.create_connection", connect)
+    if error:
+        with pytest.raises(TorControlError, match=error):
+            new_identity()
+    else:
+        new_identity()
+    assert [call.args[0].rstrip() for call in stream.write.call_args_list] == commands
 
 
-def test_new_identity_succeeds_against_a_well_behaved_control_port():
-    port = 19151
-    thread = _fake_control_server(port)
-    new_identity(("127.0.0.1", port), password=None)
-    thread.join(timeout=2)
-
-
-def test_new_identity_raises_on_auth_failure():
-    port = 19152
-    _fake_control_server(port, reject_auth=True)
-    with pytest.raises(TorControlError, match="authentication failed"):
-        new_identity(("127.0.0.1", port), password="wrong")
-
-
-def test_new_identity_raises_on_signal_rejection():
-    port = 19153
-    _fake_control_server(port, reject_signal=True)
-    with pytest.raises(TorControlError, match="NEWNYM signal failed"):
-        new_identity(("127.0.0.1", port))
-
-
-def test_new_identity_raises_a_clear_error_when_unreachable():
+def test_new_identity_raises_a_clear_error_when_unreachable(monkeypatch):
+    connect = MagicMock(side_effect=ConnectionRefusedError)
+    monkeypatch.setattr("socket.create_connection", connect)
     with pytest.raises(TorControlError, match="could not reach Tor"):
-        new_identity(("127.0.0.1", 19199))  # nothing listening
+        new_identity()
 
 
 def test_cli_tor_rotate_flag(monkeypatch):

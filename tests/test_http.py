@@ -23,7 +23,9 @@ class _Recorder:
 
 
 def _client(handler, sleep, **kwargs) -> httpx.Client:
-    return httpx.Client(transport=RetryTransport(httpx.MockTransport(handler), sleep=sleep, **kwargs))
+    return httpx.Client(
+        transport=RetryTransport(httpx.MockTransport(handler), sleep=sleep, **kwargs)
+    )
 
 
 def _sequence(responses):
@@ -84,7 +86,10 @@ def test_unparseable_retry_after_falls_back_to_backoff():
     """An HTTP-date Retry-After is not parsed — misparsing it into a very long
     sleep is worse than plain backoff."""
     handler, _ = _sequence(
-        [httpx.Response(429, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}), httpx.Response(200)]
+        [
+            httpx.Response(429, headers={"Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT"}),
+            httpx.Response(200),
+        ]
     )
     sleep = _Recorder()
     with _client(handler, sleep) as client:
@@ -93,7 +98,9 @@ def test_unparseable_retry_after_falls_back_to_backoff():
 
 
 def test_absurd_retry_after_is_clamped_to_the_total_budget():
-    handler, _ = _sequence([httpx.Response(429, headers={"Retry-After": "9999"}), httpx.Response(200)])
+    handler, _ = _sequence(
+        [httpx.Response(429, headers={"Retry-After": "9999"}), httpx.Response(200)]
+    )
     sleep = _Recorder()
     with _client(handler, sleep) as client:
         client.get("https://example.com/")

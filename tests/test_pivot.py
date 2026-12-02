@@ -12,13 +12,17 @@ def _names(suggestions):
 def test_ip_finding_suggests_ip_consuming_modules():
     registry = load_registry()
     findings = [Finding(type="ip", value="8.8.8.8", module="dns_doh", target="example.com")]
-    assert {"rdap_ip", "shodan_internetdb", "ipinfo_geo"} <= _names(suggest_next(registry, findings))
+    assert {"rdap_ip", "shodan_internetdb", "ipinfo_geo"} <= _names(
+        suggest_next(registry, findings)
+    )
 
 
 def test_subdomain_finding_suggests_domain_modules():
     registry = load_registry()
     findings = [
-        Finding(type="domain", value="api.example.com", module="crtsh_subdomains", target="example.com")
+        Finding(
+            type="domain", value="api.example.com", module="crtsh_subdomains", target="example.com"
+        )
     ]
     assert "dns_doh" in _names(suggest_next(registry, findings))
 
@@ -41,7 +45,9 @@ def test_suggestion_reports_count_and_sample():
         Finding(type="ip", value="1.1.1.1", module="dns_doh", target="t"),
         Finding(type="ip", value="2.2.2.2", module="dns_doh", target="t"),
     ]
-    suggestion = next(s for s in suggest_next(registry, findings) if s.module.spec.name == "rdap_ip")
+    suggestion = next(
+        s for s in suggest_next(registry, findings) if s.module.spec.name == "rdap_ip"
+    )
     assert suggestion.count == 2
     assert suggestion.sample_value == "1.1.1.1"
     assert "2 ips" in suggestion.describe()
@@ -50,7 +56,9 @@ def test_suggestion_reports_count_and_sample():
 def test_single_value_suggestion_describes_plainly():
     registry = load_registry()
     findings = [Finding(type="ip", value="1.1.1.1", module="dns_doh", target="t")]
-    suggestion = next(s for s in suggest_next(registry, findings) if s.module.spec.name == "rdap_ip")
+    suggestion = next(
+        s for s in suggest_next(registry, findings) if s.module.spec.name == "rdap_ip"
+    )
     assert suggestion.describe() == "rdap_ip(1.1.1.1)"
 
 
@@ -60,7 +68,9 @@ def test_duplicate_values_are_counted_once():
         Finding(type="ip", value="1.1.1.1", module="dns_doh", target="t"),
         Finding(type="ip", value="1.1.1.1", module="dns_doh", target="t"),
     ]
-    suggestion = next(s for s in suggest_next(registry, findings) if s.module.spec.name == "rdap_ip")
+    suggestion = next(
+        s for s in suggest_next(registry, findings) if s.module.spec.name == "rdap_ip"
+    )
     assert suggestion.count == 1
 
 

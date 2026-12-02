@@ -1,0 +1,27 @@
+name: Security
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '31 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: pip install bandit pip-audit
+      - run: bandit -c pyproject.toml -r src/robinshood
+      - run: |
+          python -m venv "$RUNNER_TEMP/dependencies"
+          "$RUNNER_TEMP/dependencies/bin/pip" install '.[dev]'
+          "$RUNNER_TEMP/dependencies/bin/pip" freeze --exclude robinshood > "$RUNNER_TEMP/dependencies.txt"
+          pip-audit --strict --no-deps -r "$RUNNER_TEMP/dependencies.txt"
+      - run: go run github.com/zricethezav/gitleaks/v8@v8.24.3 git --redact --no-banner .

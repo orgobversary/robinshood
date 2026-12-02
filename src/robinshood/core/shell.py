@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
+
+# The shared command boundary uses argv without a shell.
+import subprocess  # nosec B404
 
 _PROXY_VARS = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy")
 
@@ -48,7 +50,8 @@ def run_command(
             f"must be installed separately (see README)."
         )
     try:
-        proc = subprocess.run(
+        # Registered wrappers supply fixed executables and validate targets.
+        proc = subprocess.run(  # nosec B603
             [exe, *argv[1:]],
             capture_output=True,
             text=True,
@@ -64,13 +67,7 @@ def run_command(
         stdout = (proc.stdout or "").strip().splitlines()
         # Some tools, including BIND dig, write transport diagnostics to stdout
         # even when they exit nonzero. Preserve the most useful final line.
-        detail = (
-            stderr[-1]
-            if stderr
-            else stdout[-1]
-            if stdout
-            else f"exit code {proc.returncode}"
-        )
+        detail = stderr[-1] if stderr else stdout[-1] if stdout else f"exit code {proc.returncode}"
         raise RuntimeError(f"{argv[0]} failed: {detail}")
 
     return proc.stdout

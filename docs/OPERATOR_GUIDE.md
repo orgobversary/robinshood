@@ -114,13 +114,15 @@ Caching is opt-in:
 robinshood --cache-ttl 3600 run crtsh_subdomains example.com
 ```
 
-Only successful GET responses are cached. Evidence records the number and age of
-cached responses. `--no-cache` forces a live request without deleting cache data.
+Cache candidates are successful GET responses without credential indicators or
+cache-restricting headers. Credentialed modules and modules consuming phone
+numbers, email addresses, or usernames bypass the cache, as do proxied runs. Evidence records the
+number and age of cached responses. `--no-cache` forces a live request without deleting cache data.
 Do not describe a cached observation as current.
 
 ## Proxy and Tor behavior
 
-HTTP modules share one configured HTTPX client, and CLI wrappers receive proxy
+Each module execution uses a configured HTTPX client, and CLI wrappers receive proxy
 environment variables through one command boundary. Modules do not implement
 their own proxy behavior.
 
@@ -132,9 +134,9 @@ Run `whoami` before trusting a route. A proxy can change apparent network origin
 it does not grant authorization, guarantee anonymity, or ensure that every
 third-party binary implements proxy variables correctly.
 
-When `--tor-rotate` is requested, failure to reach or authenticate to the Tor
-control port blocks the operation. For a sweep, rotation occurs once before any
-worker starts.
+Requested rotation requires a SOCKS proxy endpoint and an accepted Tor control
+request. External binary wrappers are blocked under that requirement. A sweep
+sends one control request before starting its workers.
 
 ## Markdown export
 
@@ -205,3 +207,21 @@ discovery before handoff:
 .venv/bin/pytest -q
 .venv/bin/robinshood list
 ```
+
+## Evidence recovery and retention
+
+Evidence schema 1.0 includes the package version, run ID, source, and status.
+Finding and contact rows carry the same run ID. A case access recovers partial
+appends by rolling back to the offsets in its pending journal. If recovery
+reports invalid offsets or journal data, preserve a full copy of the case
+directory before attempting manual repair.
+
+Use `robinshood prune-cases --days 30` to list eligible records and add
+`--apply` to remove them. See [Privacy](PRIVACY.md) for the storage boundaries.
+
+## Offline demonstration
+
+Run `robinshood --version`, `robinshood list`, and
+`robinshood options dns_doh` to show the installed version, registry, and
+typed options. Use `pytest -q tests/test_sweep.py tests/test_case.py` to
+demonstrate execution and evidence with fixtures in a development checkout.

@@ -124,6 +124,7 @@ def test_modules_refuse_flag_like_targets(mock_ctx):
 
 # ── amass ────────────────────────────────────────────────────────
 
+
 def test_amass_parses_and_dedupes(mock_ctx):
     output = "www.obversarystudios.org\nmail.obversarystudios.org\nwww.obversarystudios.org\n"
     ctx = mock_ctx({}, exec_output=output)
@@ -154,6 +155,7 @@ def test_amass_empty_output_is_not_an_error(mock_ctx):
 
 # ── gau ──────────────────────────────────────────────────────────
 
+
 def test_gau_parses_and_dedupes(mock_ctx):
     output = (
         "https://obversarystudios.org/a\n"
@@ -182,6 +184,7 @@ def test_gau_empty_output_is_not_an_error(mock_ctx):
 
 
 # ── httpx_probe ──────────────────────────────────────────────────
+
 
 def test_httpx_probe_parses_json_lines(mock_ctx):
     output = (
@@ -212,6 +215,7 @@ def test_httpx_probe_empty_output_is_not_an_error(mock_ctx):
 
 
 # ── photon ───────────────────────────────────────────────────────
+
 
 def _photon_ctx(intel: str | None, internal: str | None) -> tuple[RunContext, list]:
     calls: list = []

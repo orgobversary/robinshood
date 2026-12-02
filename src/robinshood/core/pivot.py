@@ -16,7 +16,9 @@ class PivotSuggestion:
     def describe(self) -> str:
         if self.count == 1:
             return f"{self.module.spec.name}({self.sample_value})"
-        return f"{self.module.spec.name}({self.count} {self.finding_type}s, e.g. {self.sample_value})"
+        return (
+            f"{self.module.spec.name}({self.count} {self.finding_type}s, e.g. {self.sample_value})"
+        )
 
 
 def suggest_next(registry: Registry, findings: list[Finding]) -> list[PivotSuggestion]:

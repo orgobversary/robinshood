@@ -9,3 +9,8 @@ htmlcov/
 cases/*/
 !cases/.gitkeep
 .pytest_cache/
+
+.venv-*/
+.mypy_cache/
+.ruff_cache/
+cases/.cases.lock

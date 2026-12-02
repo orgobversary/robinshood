@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import datetime as dt
-import urllib.parse
-from dataclasses import asdict, dataclass
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
 
 import httpx
+
+from robinshood.core.redaction import redact
 
 
 # Duplicated from core/types.py rather than imported, to avoid a circular
@@ -15,20 +16,9 @@ import httpx
 def utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-# Query-parameter names that carry secrets. numlookup_phone sends its API key
-# as ?apikey=... (HIBP's goes in a header, which this module never logs at
-# all) — a forensic receipt that leaks the key defeats its own purpose.
-_SECRET_PARAM_NAMES = {"apikey", "api_key", "key", "token", "auth", "password", "secret"}
-
 
 def _redact_url(url: httpx.URL) -> str:
-    query = urllib.parse.parse_qsl(url.query.decode(), keep_blank_values=True)
-    redacted = [
-        (name, "REDACTED" if name.lower() in _SECRET_PARAM_NAMES else value)
-        for name, value in query
-    ]
-    clean = url.copy_with(query=urllib.parse.urlencode(redacted).encode() or None)
-    return str(clean)
+    return redact(str(url))
 
 
 @dataclass(frozen=True)
@@ -50,27 +40,24 @@ class ContactEvent:
 
 
 class EgressLog:
-    """Shared, mutable sink for ContactEvents — one instance per RunContext,
-    same pattern as CacheStats.
-
-    `current_module` exists because a single httpx.Client (and so a single
-    EgressLoggingTransport) can outlive many separate module runs — the TUI
-    builds one client at startup and reuses it for every module the user
-    selects in that session. The caller sets it immediately before each
-    run_module() call; the transport reads it at request time rather than
-    baking a module name in at construction time.
-    """
+    """Receipts and attribution for one module execution."""
 
     def __init__(self) -> None:
+        self.secrets: tuple[str, ...] = ()
         self.events: list[ContactEvent] = []
         self.current_module: str = ""
-        # Also mutable, not a fixed constructor arg on the transport: the TUI's
-        # single Tor-rotate checkbox varies per run on a client that outlives
-        # every run, same reason current_module works this way.
         self.current_tor_rotated: bool = False
 
     def record(self, event: ContactEvent) -> None:
-        self.events.append(event)
+        self.events.append(
+            replace(
+                event,
+                destination=redact(event.destination, self.secrets),
+                proxy=redact(event.proxy, self.secrets) if event.proxy else None,
+                error=redact(event.error, self.secrets) if event.error else None,
+                user_agent=redact(event.user_agent, self.secrets) if event.user_agent else None,
+            )
+        )
 
 
 class EgressLoggingTransport(httpx.BaseTransport):
@@ -157,8 +144,13 @@ def logged_exec(
             raise
         log.record(
             ContactEvent(
-                timestamp=utc_now(), module=log.current_module, kind="cli", destination=argv[0],
-                proxy=proxy, tor_rotated=log.current_tor_rotated, status="ok",
+                timestamp=utc_now(),
+                module=log.current_module,
+                kind="cli",
+                destination=argv[0],
+                proxy=proxy,
+                tor_rotated=log.current_tor_rotated,
+                status="ok",
             )
         )
         return result

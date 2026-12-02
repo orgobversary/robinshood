@@ -1,15 +1,17 @@
 from __future__ import annotations
 
-import httpx
-
+import json as _json
 from pathlib import Path
+
+import httpx
 
 from robinshood.core.types import RunContext
 from robinshood.modules.archive import wayback_available
 from robinshood.modules.infra import hackertarget_hostsearch
+from robinshood.modules.phone import numlookup_phone
 from robinshood.modules.routing import ripestat_abuse, ripestat_routing
 from robinshood.modules.threatintel import alienvault_otx
-
+from robinshood.modules.username import maigret as maigret_module
 
 # ── wayback_available ───────────────────────────────────────────────────
 
@@ -19,7 +21,11 @@ def test_wayback_available_finds_a_snapshot(mock_ctx):
         {
             "archive.org/wayback/available": {
                 "archived_snapshots": {
-                    "closest": {"available": True, "url": "http://web.archive.org/web/2020/x", "timestamp": "2020"}
+                    "closest": {
+                        "available": True,
+                        "url": "http://web.archive.org/web/2020/x",
+                        "timestamp": "2020",
+                    }
                 }
             }
         }
@@ -54,7 +60,9 @@ def test_ripestat_routing_extracts_prefix_and_asn(mock_ctx):
 def test_ripestat_routing_enrichment_failure_is_not_fatal(mock_ctx):
     """The holder-name lookup is a nice-to-have second call — its failure must
     never take down the primary asn/prefix finding."""
-    ctx = mock_ctx({"network-info": {"data": {"asns": ["15169"], "prefix": "8.8.8.0/24"}}, "as-overview": 500})
+    ctx = mock_ctx(
+        {"network-info": {"data": {"asns": ["15169"], "prefix": "8.8.8.0/24"}}, "as-overview": 500}
+    )
     findings = ripestat_routing.run("8.8.8.8", ctx)
     assert {f.type for f in findings} == {"prefix", "asn"}
 
@@ -69,7 +77,9 @@ def test_ripestat_routing_no_asns_is_prefix_only(mock_ctx):
 
 
 def test_ripestat_abuse_extracts_contacts(mock_ctx):
-    ctx = mock_ctx({"abuse-contact-finder": {"data": {"abuse_contacts": ["network-abuse@google.com"]}}})
+    ctx = mock_ctx(
+        {"abuse-contact-finder": {"data": {"abuse_contacts": ["network-abuse@google.com"]}}}
+    )
     findings = ripestat_abuse.run("8.8.8.8", ctx)
     assert [f.value for f in findings] == ["network-abuse@google.com"]
     assert findings[0].type == "abuse_contact"
@@ -112,7 +122,7 @@ def test_hackertarget_hostsearch_rate_limit_is_a_failure_not_empty():
     ctx = _text_ctx("error check your search parameter API count exceeded - Increase Rate Limit")
     try:
         hackertarget_hostsearch.run("8.8.8.8", ctx)
-        assert False, "expected a RuntimeError"
+        raise AssertionError("expected a RuntimeError")
     except RuntimeError as exc:
         assert "rate limit" in str(exc).lower()
 
@@ -121,7 +131,13 @@ def test_hackertarget_hostsearch_rate_limit_is_a_failure_not_empty():
 
 
 def test_alienvault_otx_extracts_pulses(mock_ctx):
-    ctx = mock_ctx({"indicators/domain": {"pulse_info": {"count": 1, "pulses": [{"name": "Phish Kit", "tags": ["x"]}]}}})
+    ctx = mock_ctx(
+        {
+            "indicators/domain": {
+                "pulse_info": {"count": 1, "pulses": [{"name": "Phish Kit", "tags": ["x"]}]}
+            }
+        }
+    )
     findings = alienvault_otx.run("example.com", ctx)
     assert [f.value for f in findings] == ["Phish Kit"]
     assert findings[0].type == "threat_pulse"
@@ -133,16 +149,18 @@ def test_alienvault_otx_no_pulses_is_empty(mock_ctx):
 
 
 def test_alienvault_otx_collapses_embedded_whitespace(mock_ctx):
-    ctx = mock_ctx({"indicators/domain": {"pulse_info": {"count": 1, "pulses": [{"name": "VirusTotal report\n  for x.zip"}]}}})
+    ctx = mock_ctx(
+        {
+            "indicators/domain": {
+                "pulse_info": {"count": 1, "pulses": [{"name": "VirusTotal report\n  for x.zip"}]}
+            }
+        }
+    )
     findings = alienvault_otx.run("example.com", ctx)
     assert findings[0].value == "VirusTotal report for x.zip"
 
 
 # ── maigret ──────────────────────────────────────────────────────────────
-
-import json as _json
-
-from robinshood.modules.username import maigret as maigret_module
 
 
 def _maigret_ctx(ndjson_lines):
@@ -178,14 +196,12 @@ def test_maigret_rejects_flag_shaped_target():
     ctx = _maigret_ctx([])
     try:
         maigret_module.run("--not-a-username", ctx)
-        assert False, "expected ValueError from safe_target"
+        raise AssertionError("expected ValueError from safe_target")
     except ValueError:
         pass
 
 
 # ── numlookup_phone ──────────────────────────────────────────────────────
-
-from robinshood.modules.phone import numlookup_phone
 
 
 def test_numlookup_phone_extracts_carrier_line_type_geo(mock_ctx):
@@ -223,7 +239,7 @@ def test_numlookup_phone_missing_key_raises():
     ctx = RunContext(http=httpx.Client(), env={})
     try:
         numlookup_phone.run("+14158586273", ctx)
-        assert False, "expected RuntimeError"
+        raise AssertionError("expected RuntimeError")
     except RuntimeError as exc:
         assert "NUMLOOKUP_API_KEY" in str(exc)
 
@@ -231,7 +247,13 @@ def test_numlookup_phone_missing_key_raises():
 def test_numlookup_phone_na_line_type_is_dropped(mock_ctx):
     """'N/A' is the API's own placeholder for unknown, not a real line type."""
     ctx = mock_ctx(
-        {"numlookupapi.com/v1/validate": {"valid": True, "line_type": "N/A", "carrier": "Some Carrier"}},
+        {
+            "numlookupapi.com/v1/validate": {
+                "valid": True,
+                "line_type": "N/A",
+                "carrier": "Some Carrier",
+            }
+        },
         env={"NUMLOOKUP_API_KEY": "key"},
     )
     findings = numlookup_phone.run("+14158586273", ctx)

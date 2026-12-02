@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import re
 
-from robinshood.core.shell import safe_target
 from robinshood.core.options import ModuleOptionError
+from robinshood.core.shell import safe_target
 from robinshood.core.types import Finding, ModuleOption, ModuleSpec, RunContext
-
 
 _RECORD_TYPES = (
     "A",
@@ -26,9 +25,7 @@ _RECORD_TYPES = (
 def validate_options(options: dict) -> None:
     server = options.get("server")
     if options.get("record_type") == "AXFR" and not server:
-        raise ModuleOptionError(
-            "dig_dns AXFR requires server=AUTHORITATIVE_NAMESERVER"
-        )
+        raise ModuleOptionError("dig_dns AXFR requires server=AUTHORITATIVE_NAMESERVER")
     if options.get("record_type") == "AXFR" and options.get("transport") not in {
         "auto",
         "tcp",
@@ -39,6 +36,7 @@ def validate_options(options: dict) -> None:
             safe_target(server)
         except ValueError as exc:
             raise ModuleOptionError(f"invalid dig_dns server: {exc}") from exc
+
 
 _FINDING_TYPES = {
     "A": "ip",
@@ -128,9 +126,7 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     tries = ctx.option("tries", 3)
     server = ctx.option("server")
     if record_type == "AXFR" and not server:
-        raise RuntimeError(
-            "AXFR requires --option server=AUTHORITATIVE_NAMESERVER"
-        )
+        raise RuntimeError("AXFR requires --option server=AUTHORITATIVE_NAMESERVER")
 
     # -r ignores ~/.digrc so an evidence record maps to a predictable argv.
     argv = [

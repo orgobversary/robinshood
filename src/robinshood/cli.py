@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
-import functools
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
+from robinshood import __version__
 from robinshood.banner import BANNER
 from robinshood.core.api_library import (
     build_api_index,
@@ -15,9 +15,9 @@ from robinshood.core.api_library import (
     match_enrichment,
     render_api_note,
 )
-from robinshood.core.cache import CacheStats
-from robinshood.core.egress import EgressLog, logged_exec
 from robinshood.core.case import Case, list_cases, slugify
+from robinshood.core.detect import validate_target
+from robinshood.core.execution import module_context
 from robinshood.core.export import (
     ExportError,
     attach_note,
@@ -34,12 +34,16 @@ from robinshood.core.options import (
     parse_module_options,
     validate_module_options,
 )
+from robinshood.core.redaction import proxy_secrets, redact, redact_data
 from robinshood.core.registry import Registry, load_registry
 from robinshood.core.runner import run_module
-from robinshood.core.shell import proxy_env, run_command
 from robinshood.core.sweep import SweepError, run_sweep, select_modules
-from robinshood.core.tor import DEFAULT_CONTROL_ADDR, TorControlError, new_identity
-from robinshood.core.types import RunContext
+from robinshood.core.tor import (
+    DEFAULT_CONTROL_ADDR,
+    TorControlError,
+    new_identity,
+    require_rotation_proxy,
+)
 
 
 def _cases_root(args_cases_dir: str | None) -> Path:
@@ -92,16 +96,6 @@ def _cache_dir(args: argparse.Namespace) -> Path:
     return Path(raw) if raw else _cases_root(args.cases_dir) / ".cache"
 
 
-def _exec_for(proxy: str | None):
-    """The ctx.exec every CLI-wrapper module gets. Wrapping happens once,
-    here, at RunContext-construction time — no module ever sees proxy
-    config, matching how ctx.http/ctx.exec are already the sole approved
-    network entry points (AGENTS.md)."""
-    if not proxy:
-        return run_command
-    return functools.partial(run_command, env=proxy_env(proxy))
-
-
 def cmd_run(args: argparse.Namespace) -> int:
     registry = load_registry()
     if args.module not in registry:
@@ -111,70 +105,56 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     entry = registry[args.module]
     try:
+        validate_target(args.target, entry.spec.consumes)
         module_options = parse_module_options(entry.spec, args.option)
         validate_module_options(entry.spec, module_options, entry.validate_options)
-    except ModuleOptionError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+    except (ModuleOptionError, ValueError) as exc:
+        print(f"error: {redact(str(exc))}", file=sys.stderr)
         return 2
 
     if not _confirm_active([entry], args.yes):
         print("run cancelled.", file=sys.stderr)
         return 2
 
-    case = Case.open(_cases_root(args.cases_dir), args.case or args.target)
-
     proxy = _proxy(args)
     user_agent = _user_agent(args)
     tor_rotated = _tor_rotate(args)
 
     if tor_rotated:
-        if not proxy:
-            print(
-                "warning: --tor-rotate requested but no --proxy is set — a fresh Tor "
-                "circuit was requested, but this run isn't routed through Tor to use it",
-                file=sys.stderr,
-            )
         try:
+            require_rotation_proxy(proxy)
+            if entry.spec.requires_bin:
+                raise TorControlError("Cannot verify required routing for external binaries")
             new_identity(_tor_control_addr(args), _tor_control_password(args))
             print("new tor circuit requested", file=sys.stderr)
         except TorControlError as exc:
             # Blocked, not degraded: proceeding silently would let the run
             # happen looking "protected" when the rotation the user asked
             # for never took effect.
-            print(f"error: {exc}", file=sys.stderr)
+            print(f"error: {redact(str(exc))}", file=sys.stderr)
             return 2
 
-    # Per-module timeout is honored here, at client-construction time — a module
-    # still calls ctx.http.get(...) with no timeout of its own.
-    timeout = entry.spec.http_timeout or args.timeout
     cache_ttl = _cache_ttl(args)
-    stats = CacheStats() if cache_ttl > 0 else None
-    egress_log = EgressLog()
-    egress_log.current_tor_rotated = tor_rotated
-    exec_fn = _exec_for(proxy)
-    with build_client(
-        timeout=timeout,
+    with module_context(
+        entry.spec,
+        timeout=args.timeout,
         proxy=proxy,
         user_agent=user_agent,
         cache_dir=_cache_dir(args) if cache_ttl > 0 else None,
         cache_ttl=cache_ttl,
-        cache_stats=stats,
-        egress_log=egress_log,
-    ) as client:
-        ctx = RunContext(
-            http=client,
-            env=dict(os.environ),
-            options=module_options,
-            timeout=timeout,
-            exec=logged_exec(exec_fn, egress_log, proxy),
-            cache_stats=stats,
-            egress_log=egress_log,
-        )
+        tor_rotated=tor_rotated,
+        options=module_options,
+    ) as ctx:
         result = run_module(entry, args.target, ctx)
 
     if proxy:
-        print(f"via proxy: {proxy}", file=sys.stderr)
+        print(f"configured proxy: {redact(proxy)}", file=sys.stderr)
 
+    case = Case.open(
+        _cases_root(args.cases_dir),
+        redact(args.case or args.target),
+        explicit=bool(args.case),
+    )
     case.record_result(result)
 
     if args.json:
@@ -199,10 +179,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     else:
         status = "OK" if result.ok else "FAILED"
         cached = f", {result.cached_responses} cached" if result.cached_responses else ""
-        print(
-            f"[{status}] {result.module} -> {result.target} "
-            f"({result.duration_ms:.0f}ms{cached})"
-        )
+        print(f"[{status}] {result.module} -> {result.target} ({result.duration_ms:.0f}ms{cached})")
         if result.options:
             print(f"  options: {json.dumps(result.options, sort_keys=True)}")
         if result.error:
@@ -222,7 +199,10 @@ def _confirm_active(entries, assume_yes: bool) -> bool:
     active = [e for e in entries if not e.spec.passive]
     if not active or assume_yes:
         return True
-    print("These modules are NOT passive-only and may send traffic to the target itself:", file=sys.stderr)
+    print(
+        "These modules are NOT passive-only and may send traffic to the target itself:",
+        file=sys.stderr,
+    )
     for entry in active:
         print(f"  {entry.spec.name} — {entry.spec.description}", file=sys.stderr)
     if not sys.stdin.isatty():
@@ -250,19 +230,19 @@ def cmd_sweep(args: argparse.Namespace) -> int:
             registry, args.target, env, include_unavailable=args.include_unavailable
         )
     except SweepError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {redact(str(exc))}", file=sys.stderr)
         return 2
 
     for entry, missing in skipped:
         print(f"skipping {entry.spec.name}: needs {', '.join(missing)}", file=sys.stderr)
     if not entries:
-        print(f"error: no runnable modules for target {args.target!r}", file=sys.stderr)
+        print(f"error: no runnable modules for target {redact(args.target)!r}", file=sys.stderr)
         return 2
 
     try:
         sweep_options = _parse_sweep_options(entries, args.option)
     except ModuleOptionError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {redact(str(exc))}", file=sys.stderr)
         return 2
 
     if not _confirm_active(entries, args.yes):
@@ -276,54 +256,41 @@ def cmd_sweep(args: argparse.Namespace) -> int:
     tor_rotated = _tor_rotate(args)
 
     if tor_rotated:
-        if not proxy:
-            print(
-                "warning: --tor-rotate requested but no --proxy is set — a fresh Tor "
-                "circuit was requested, but this run isn't routed through Tor to use it",
-                file=sys.stderr,
-            )
         try:
+            require_rotation_proxy(proxy)
+            if any(entry.spec.requires_bin for entry in entries):
+                raise TorControlError("Cannot verify required routing for external binaries")
             # Once, before any module starts. Every module in the sweep shares
             # this exit IP — a sweep is one identity, not one per module.
             new_identity(_tor_control_addr(args), _tor_control_password(args))
-            print("new tor circuit requested (shared by every module in this sweep)", file=sys.stderr)
+            print(
+                "new tor circuit requested (shared by every module in this sweep)", file=sys.stderr
+            )
         except TorControlError as exc:
             # Blocked, not degraded — same rule as cmd_run.
-            print(f"error: {exc}", file=sys.stderr)
+            print(f"error: {redact(str(exc))}", file=sys.stderr)
             return 2
 
-    exec_fn = _exec_for(proxy)
-
-    @contextlib.contextmanager
     def ctx_factory(entry):
-        """One client per module, so a slow source's http_timeout applies to it
-        alone and each module gets its own CacheStats/EgressLog instead of racing."""
-        stats = CacheStats() if cache_ttl > 0 else None
-        egress_log = EgressLog()
-        egress_log.current_tor_rotated = tor_rotated
-        timeout = entry.spec.http_timeout or args.timeout
-        with build_client(
-            timeout=timeout,
+        return module_context(
+            entry.spec,
+            timeout=args.timeout,
             proxy=proxy,
             user_agent=user_agent,
             cache_dir=cache_dir,
             cache_ttl=cache_ttl,
-            cache_stats=stats,
-            egress_log=egress_log,
-        ) as client:
-            yield RunContext(
-                http=client, env=env, options=sweep_options.get(entry.spec.name, {}),
-                timeout=timeout,
-                exec=logged_exec(exec_fn, egress_log, proxy),
-                cache_stats=stats, egress_log=egress_log,
-            )
+            tor_rotated=tor_rotated,
+            options=sweep_options.get(entry.spec.name, {}),
+        )
 
     def progress(result):
         status = "OK" if result.ok else "FAILED"
         detail = result.error if result.error else f"{len(result.findings)} finding(s)"
-        print(f"[{status}] {result.module} ({result.duration_ms:.0f}ms) — {detail}", file=sys.stderr)
+        print(
+            f"[{status}] {result.module} ({result.duration_ms:.0f}ms) — {detail}", file=sys.stderr
+        )
 
-    print(f"sweeping {args.target} with {len(entries)} module(s)...", file=sys.stderr)
+    print(f"sweeping {redact(args.target)} with {len(entries)} module(s)...", file=sys.stderr)
     results = run_sweep(
         entries,
         args.target,
@@ -335,18 +302,22 @@ def cmd_sweep(args: argparse.Namespace) -> int:
     # Serial, on the sorted results — recording order must not depend on which
     # module happened to finish first, or the exported note stops being
     # byte-identical across sweeps.
-    case = Case.open(_cases_root(args.cases_dir), args.case or args.target)
+    case = Case.open(
+        _cases_root(args.cases_dir),
+        redact(args.case or args.target),
+        explicit=bool(args.case),
+    )
     for result in results:
         case.record_result(result)
 
     if proxy:
-        print(f"via proxy: {proxy}", file=sys.stderr)
+        print(f"configured proxy: {redact(proxy)}", file=sys.stderr)
 
     if args.json:
         print(
             json.dumps(
                 {
-                    "target": args.target,
+                    "target": redact(args.target),
                     "modules": len(results),
                     "results": [
                         {
@@ -389,7 +360,9 @@ def cmd_list(args: argparse.Namespace) -> int:
             note = f" (requires: {', '.join(needs)})" if needs else ""
             if entry.spec.options:
                 note += f" (options: {len(entry.spec.options)})"
-            print(f"  {entry.spec.name:<22} {entry.spec.consumes:<9} -> {', '.join(entry.spec.produces):<30}{note}")
+            print(
+                f"  {entry.spec.name:<22} {entry.spec.consumes:<9} -> {', '.join(entry.spec.produces):<30}{note}"
+            )
     return 0
 
 
@@ -460,12 +433,14 @@ def cmd_whoami(args: argparse.Namespace) -> int:
     one-command check rather than an assumption."""
     proxy = _proxy(args)
     user_agent = _user_agent(args)
+    secrets = proxy_secrets(proxy)
 
     if _tor_rotate(args):
         try:
+            require_rotation_proxy(proxy)
             new_identity(_tor_control_addr(args), _tor_control_password(args))
         except TorControlError as exc:
-            print(f"error: {exc}", file=sys.stderr)
+            print(f"error: {redact(str(exc), secrets)}", file=sys.stderr)
             return 2
 
     # ipinfo.io gives richer org/geo data but actively blocks known Tor exit
@@ -481,7 +456,7 @@ def cmd_whoami(args: argparse.Namespace) -> int:
         try:
             resp = client.get(url)
         except Exception as exc:  # noqa: BLE001 - report, don't crash a diagnostic command
-            print(f"error: could not reach {source}: {exc}", file=sys.stderr)
+            print(f"error: could not reach {source}: {redact(str(exc), secrets)}", file=sys.stderr)
             return 1
         if resp.status_code != 200:
             print(
@@ -492,10 +467,16 @@ def cmd_whoami(args: argparse.Namespace) -> int:
             return 1
         data = resp.json()
 
+    data = redact_data(data, secrets)
     if args.json:
-        print(json.dumps({"proxy": proxy, "source": source, **data}, indent=2))
+        print(
+            json.dumps(
+                {"proxy": redact(proxy) if proxy else None, "source": source, **data},
+                indent=2,
+            )
+        )
     elif proxy:
-        print(f"proxy:  {proxy}")
+        print(f"proxy:  {redact(proxy)}")
         print(f"ip:     {data.get('IP', '?')}")
         print(f"is_tor: {data.get('IsTor', '?')}")
     else:
@@ -526,7 +507,11 @@ def cmd_export(args: argparse.Namespace) -> int:
     if args.all:
         selected = available
     elif args.case:
-        selected = [c for c in available if c == args.case or c == slugify(args.case)]
+        selected = (
+            [args.case]
+            if args.case in available
+            else [c for c in available if c == slugify(args.case)]
+        )
         if not selected:
             print(
                 f"error: no case named {args.case!r}. Available: {', '.join(available)}",
@@ -540,7 +525,7 @@ def cmd_export(args: argparse.Namespace) -> int:
     try:
         limit = args.limit if args.limit is not None else default_limit()
     except ExportError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {redact(str(exc))}", file=sys.stderr)
         return 2
 
     module_info = _module_info(load_registry())
@@ -559,7 +544,9 @@ def cmd_export(args: argparse.Namespace) -> int:
                 f"{human_bytes(p.note_bytes):>11}  {p.status}"
             )
         writable = [p for p in previews if p.ok]
-        print(f"\n{len(writable)} note(s), {human_bytes(total)} total. Nothing written (--dry-run).")
+        print(
+            f"\n{len(writable)} note(s), {human_bytes(total)} total. Nothing written (--dry-run)."
+        )
         return 0
 
     # Every case on disk is link-able, not just the ones exported this run, so a
@@ -571,11 +558,15 @@ def cmd_export(args: argparse.Namespace) -> int:
         case = Case(cases_root, slug)
         try:
             path = export_case(
-                case, vault_path, limit=limit, force=args.force, known_slugs=known,
+                case,
+                vault_path,
+                limit=limit,
+                force=args.force,
+                known_slugs=known,
                 module_info=module_info,
             )
         except ExportError as exc:
-            print(f"skipped {slug}: {exc}", file=sys.stderr)
+            print(f"skipped {slug}: {redact(str(exc))}", file=sys.stderr)
             failures += 1
             continue
         print(f"wrote {path}")
@@ -595,7 +586,11 @@ def cmd_note(args: argparse.Namespace) -> int:
 
     cases_root = _cases_root(args.cases_dir)
     available = list_cases(cases_root)
-    slug = next((c for c in available if c in (args.case, slugify(args.case))), None)
+    slug = (
+        args.case
+        if args.case in available
+        else next((c for c in available if c == slugify(args.case)), None)
+    )
     if slug is None:
         print(
             f"error: no case named {args.case!r}. Available: {', '.join(available) or 'none'}",
@@ -610,16 +605,31 @@ def cmd_note(args: argparse.Namespace) -> int:
     try:
         path = attach_note(Path(vault_dir), slug, args.title or "", body or "")
     except ExportError as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"error: {redact(str(exc))}", file=sys.stderr)
         return 2
     print(f"wrote {path}")
+    return 0
+
+
+def cmd_prune_cases(args: argparse.Namespace) -> int:
+    if args.days < 1:
+        raise ValueError("--days must be at least 1")
+    root = _cases_root(args.cases_dir)
+    cutoff = time.time() - args.days * 86400
+    for slug in list_cases(root):
+        if Case(root, slug).prune_if_expired(cutoff, apply=args.apply):
+            print(f"{'pruned' if args.apply else 'would prune'} {slug}")
     return 0
 
 
 def cmd_label(args: argparse.Namespace) -> int:
     cases_root = _cases_root(args.cases_dir)
     available = list_cases(cases_root)
-    slug = next((c for c in available if c in (args.case, slugify(args.case))), None)
+    slug = (
+        args.case
+        if args.case in available
+        else next((c for c in available if c == slugify(args.case)), None)
+    )
     if slug is None:
         print(
             f"error: no case named {args.case!r}. Available: {', '.join(available) or 'none'}",
@@ -655,7 +665,9 @@ def cmd_api_library(args: argparse.Namespace) -> int:
             print(f"skipped api-{entry.slug}: not ours", file=sys.stderr)
             skipped += 1
             continue
-        note_path.write_text(render_api_note(entry, match_enrichment(entry, enrichment)), encoding="utf-8")
+        note_path.write_text(
+            render_api_note(entry, match_enrichment(entry, enrichment)), encoding="utf-8"
+        )
         written += 1
         print(f"wrote {note_path}")
     summary = f"{written} service note(s) written to {vault_path}"
@@ -696,11 +708,15 @@ def build_parser() -> argparse.ArgumentParser:
         prog="robinshood",
         description="Deterministic, evidence-first OSINT toolkit.",
     )
-    parser.add_argument("--cases-dir", help="Root directory for case storage (default: ./cases or $ROBINSHOOD_CASES_DIR)")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument(
+        "--cases-dir",
+        help="Root directory for case storage (default: ./cases or $ROBINSHOOD_CASES_DIR)",
+    )
     parser.add_argument(
         "--proxy",
         help="Route robinshood's own traffic through this SOCKS5/HTTP proxy "
-        "(default: $ROBINSHOOD_PROXY). Applies to every module — see `robinshood whoami`.",
+        "(default: $ROBINSHOOD_PROXY). External binaries receive best-effort proxy settings.",
     )
     parser.add_argument(
         "--user-agent",
@@ -710,7 +726,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--tor-rotate",
         action="store_true",
         help="Request a fresh Tor circuit (new exit IP) before each run, via Tor's control port "
-        "(default: $ROBINSHOOD_TOR_ROTATE). Requires --proxy pointed at Tor's SOCKS port to matter.",
+        "(default: $ROBINSHOOD_TOR_ROTATE). Requires a configured SOCKS proxy.",
     )
     parser.add_argument(
         "--tor-control",
@@ -758,12 +774,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_sweep = sub.add_parser(
         "sweep", help="Run every applicable module against a target, concurrently"
     )
-    p_sweep.add_argument("target", help="Target value (domain, IP, email, username, url, phone, ...)")
+    p_sweep.add_argument(
+        "target", help="Target value (domain, IP, email, username, url, phone, ...)"
+    )
     p_sweep.add_argument("--case", help="Case name to file this sweep under (default: the target)")
     p_sweep.add_argument("--json", action="store_true", help="Emit JSON instead of text")
-    p_sweep.add_argument("--timeout", type=float, default=15.0, help="Default HTTP timeout in seconds")
     p_sweep.add_argument(
-        "--max-workers", type=int, default=None, help="Concurrent modules (default: min(8, module count))"
+        "--timeout", type=float, default=15.0, help="Default HTTP timeout in seconds"
+    )
+    p_sweep.add_argument(
+        "--max-workers",
+        type=int,
+        default=None,
+        help="Concurrent modules (default: min(8, module count))",
     )
     p_sweep.add_argument(
         "--yes", action="store_true", help="Skip the confirmation prompt for non-passive modules"
@@ -854,6 +877,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_tui = sub.add_parser("tui", help="Launch the optional terminal interface")
     p_tui.set_defaults(func=cmd_tui)
 
+    p_prune = sub.add_parser("prune-cases", help="Report cases older than a retention period")
+    p_prune.add_argument(
+        "--days", type=int, required=True, help="Retain activity within this many days"
+    )
+    p_prune.add_argument("--apply", action="store_true", help="Remove eligible case records")
+    p_prune.set_defaults(func=cmd_prune_cases)
+
     return parser
 
 
@@ -867,7 +897,11 @@ def main(argv: list[str] | None = None) -> int:
             print(BANNER)
         parser.print_help()
         return 0
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (OSError, ValueError) as exc:
+        print(f"error: {redact(str(exc))}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

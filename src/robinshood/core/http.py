@@ -154,9 +154,7 @@ def build_client(
         transport = CachingTransport(transport, cache_dir, cache_ttl, stats=cache_stats)
     return httpx.Client(
         headers={"User-Agent": resolved_user_agent},
-        timeout=httpx.Timeout(
-            connect=CONNECT_TIMEOUT, read=timeout, write=timeout, pool=timeout
-        ),
+        timeout=httpx.Timeout(connect=CONNECT_TIMEOUT, read=timeout, write=timeout, pool=timeout),
         follow_redirects=True,
         transport=transport,
     )
