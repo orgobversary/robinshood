@@ -9,8 +9,8 @@ from robinshood.core.egress import (
     contact_asdict,
     logged_exec,
 )
-from robinshood.core.runner import run_module
 from robinshood.core.registry import RegisteredModule
+from robinshood.core.runner import run_module
 from robinshood.core.types import Finding, ModuleSpec, RunContext
 
 
@@ -48,7 +48,7 @@ def test_failed_connection_is_logged_and_reraised():
     with _client(boom, log) as client:
         try:
             client.get("https://example.com/a")
-            assert False, "expected ConnectError"
+            raise AssertionError("expected ConnectError")
         except httpx.ConnectError:
             pass
     assert log.events[0].status == "error"
@@ -117,8 +117,14 @@ def test_logged_exec_records_a_cli_contact():
     assert result == "output"
     assert log.events == [
         ContactEvent(
-            timestamp=log.events[0].timestamp, module="sherlock", kind="cli",
-            destination="sherlock", proxy=None, tor_rotated=False, status="ok", error=None,
+            timestamp=log.events[0].timestamp,
+            module="sherlock",
+            kind="cli",
+            destination="sherlock",
+            proxy=None,
+            tor_rotated=False,
+            status="ok",
+            error=None,
         )
     ]
 
@@ -133,7 +139,7 @@ def test_logged_exec_records_and_reraises_a_failure():
     wrapped = logged_exec(boom, log, proxy=None)
     try:
         wrapped(["sherlock", "x"])
-        assert False, "expected RuntimeError"
+        raise AssertionError("expected RuntimeError")
     except RuntimeError:
         pass
     assert log.events[0].status == "error"
@@ -155,7 +161,9 @@ def test_logged_exec_never_logs_the_binarys_own_arguments():
 
 
 def _entry_with_http_call():
-    spec = ModuleSpec(name="fake", category="test", description="", consumes="domain", produces=("ip",))
+    spec = ModuleSpec(
+        name="fake", category="test", description="", consumes="domain", produces=("ip",)
+    )
 
     def run(target, ctx):
         ctx.http.get("https://example.com/a")

@@ -69,7 +69,7 @@ def _group_key_and_service(spec) -> tuple[str, str]:
 
 
 def build_api_index(registry: Registry, env: dict | None = None) -> list[ApiEntry]:
-    env = env if env is not None else os.environ
+    environ = env if env is not None else os.environ
     grouped: dict[str, list] = {}
     services: dict[str, str] = {}
     for entry in registry:
@@ -82,7 +82,7 @@ def build_api_index(registry: Registry, env: dict | None = None) -> list[ApiEntr
     for slug, specs in grouped.items():
         keys = tuple(sorted({k for s in specs for k in s.requires_key}))
         bins = tuple(sorted({b for s in specs for b in s.requires_bin}))
-        configured = all(env.get(k) for k in keys) and all(shutil.which(b) for b in bins)
+        configured = all(environ.get(k) for k in keys) and all(shutil.which(b) for b in bins)
         entries.append(
             ApiEntry(
                 service=services[slug],

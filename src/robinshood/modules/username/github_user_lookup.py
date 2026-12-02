@@ -30,7 +30,16 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
             source_url=url,
             raw={
                 k: data.get(k)
-                for k in ("name", "company", "blog", "location", "email", "bio", "public_repos", "created_at")
+                for k in (
+                    "name",
+                    "company",
+                    "blog",
+                    "location",
+                    "email",
+                    "bio",
+                    "public_repos",
+                    "created_at",
+                )
             },
         )
     ]

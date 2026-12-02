@@ -39,3 +39,41 @@ def detect_target_type(value: str) -> str | None:
     if _USERNAME_RE.match(value):
         return "username"
     return None
+
+
+def validate_target(value: str, expected: str) -> None:
+    """Validate against the selected module, including ambiguous numeric usernames."""
+    from urllib.parse import urlsplit
+
+    patterns = {
+        "email": _EMAIL_RE,
+        "domain": _DOMAIN_RE,
+        "username": _USERNAME_RE,
+        "phone": _PHONE_RE,
+    }
+    valid = False
+    if value == value.strip() and not value.startswith("-"):
+        if expected == "url":
+            try:
+                url = urlsplit(value)
+                valid = (
+                    url.scheme in {"http", "https"}
+                    and bool(url.hostname)
+                    and url.username is None
+                    and not any(c.isspace() for c in value)
+                )
+                _ = url.port
+            except ValueError:
+                valid = False
+        elif expected == "ip":
+            try:
+                ipaddress.ip_address(value)
+                valid = True
+            except ValueError:
+                pass
+        elif expected in patterns:
+            valid = patterns[expected].fullmatch(value) is not None
+            if expected == "domain" and valid:
+                valid = detect_target_type(value) == "domain"
+    if not valid:
+        raise ValueError(f"expected a valid {expected} target")

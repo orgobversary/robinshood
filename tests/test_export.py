@@ -38,6 +38,7 @@ def _seed(tmp_path, target="example.com", n_domains=0):
 
 # ── frontmatter ───────────────────────────────────────────────
 
+
 def test_frontmatter_carries_generator_marker(tmp_path):
     case = _seed(tmp_path)
     note = render_note(case.slug, case.load_findings(), case.load_evidence())
@@ -78,6 +79,7 @@ def test_yaml_special_characters_are_escaped(tmp_path):
 
 # ── volume ────────────────────────────────────────────────────
 
+
 def test_findings_are_capped_by_default(tmp_path):
     case = _seed(tmp_path, n_domains=500)
     note = render_note(case.slug, case.load_findings(), case.load_evidence(), limit=50)
@@ -102,6 +104,7 @@ def test_group_header_shows_true_total_not_shown_count(tmp_path):
 
 # ── runs and failures ─────────────────────────────────────────
 
+
 def test_failed_run_appears_with_its_error(tmp_path):
     case = Case.open(tmp_path, "example.com")
     case.record_result(
@@ -123,6 +126,7 @@ def test_empty_result_is_distinct_from_failure(tmp_path):
 
 
 # ── wiki links ────────────────────────────────────────────────
+
 
 def test_finding_matching_another_case_becomes_a_wikilink(tmp_path):
     case = _seed(tmp_path, n_domains=3)
@@ -149,6 +153,7 @@ def test_note_never_links_to_itself(tmp_path):
 
 # ── confidence ────────────────────────────────────────────────
 
+
 def test_non_default_confidence_is_surfaced(tmp_path):
     case = Case.open(tmp_path, "torvalds")
     case.record_result(
@@ -171,6 +176,7 @@ def test_non_default_confidence_is_surfaced(tmp_path):
 
 
 # ── write path and safety ─────────────────────────────────────
+
 
 def test_export_writes_note_named_for_the_case(tmp_path):
     case = _seed(tmp_path / "cases")
@@ -223,6 +229,7 @@ def test_export_rejects_empty_case(tmp_path):
 
 # ── case discovery ────────────────────────────────────────────
 
+
 def test_list_cases_finds_seeded_cases(tmp_path):
     _seed(tmp_path, target="example.com")
     _seed(tmp_path, target="8.8.8.8")
@@ -245,12 +252,23 @@ def test_list_cases_on_missing_root(tmp_path):
 def test_render_note_lists_outbound_contacts():
     contacts = [
         {
-            "timestamp": "2026-01-01T00:00:00Z", "module": "dns_doh", "kind": "http",
-            "destination": "https://dns.google/resolve?name=example.com", "proxy": None,
-            "user_agent": "robinshood/0.1", "tor_rotated": False, "status": "200", "error": None,
+            "timestamp": "2026-01-01T00:00:00Z",
+            "module": "dns_doh",
+            "kind": "http",
+            "destination": "https://dns.google/resolve?name=example.com",
+            "proxy": None,
+            "user_agent": "robinshood/0.1",
+            "tor_rotated": False,
+            "status": "200",
+            "error": None,
         }
     ]
-    note = render_note("example-com", [], [{"module": "dns_doh", "target": "example.com", "started_at": "t"}], contacts=contacts)
+    note = render_note(
+        "example-com",
+        [],
+        [{"module": "dns_doh", "target": "example.com", "started_at": "t"}],
+        contacts=contacts,
+    )
     assert "## Outbound contacts" in note
     assert "dns_doh" in note
     assert "https://dns.google/resolve?name=example.com" in note
@@ -259,7 +277,9 @@ def test_render_note_lists_outbound_contacts():
 def test_render_note_without_contacts_says_none_recorded():
     """Egress logging isn't necessarily wired up for every call site -- an
     absent/empty list must render cleanly, not as a missing section."""
-    note = render_note("example-com", [], [{"module": "dns_doh", "target": "example.com", "started_at": "t"}])
+    note = render_note(
+        "example-com", [], [{"module": "dns_doh", "target": "example.com", "started_at": "t"}]
+    )
     assert "## Outbound contacts" in note
     assert "No outbound contacts recorded." in note
 
@@ -267,24 +287,46 @@ def test_render_note_without_contacts_says_none_recorded():
 def test_render_note_marks_a_failed_contact():
     contacts = [
         {
-            "timestamp": "t", "module": "dns_doh", "kind": "http", "destination": "https://x/",
-            "proxy": None, "user_agent": None, "tor_rotated": False, "status": "error",
+            "timestamp": "t",
+            "module": "dns_doh",
+            "kind": "http",
+            "destination": "https://x/",
+            "proxy": None,
+            "user_agent": None,
+            "tor_rotated": False,
+            "status": "error",
             "error": "ConnectError: refused",
         }
     ]
-    note = render_note("example-com", [], [{"module": "dns_doh", "target": "example.com", "started_at": "t"}], contacts=contacts)
+    note = render_note(
+        "example-com",
+        [],
+        [{"module": "dns_doh", "target": "example.com", "started_at": "t"}],
+        contacts=contacts,
+    )
     assert "ConnectError: refused" in note
 
 
 def test_render_note_shows_proxy_and_tor_state():
     contacts = [
         {
-            "timestamp": "t", "module": "m", "kind": "http", "destination": "https://x/",
-            "proxy": "socks5h://127.0.0.1:9050", "user_agent": None, "tor_rotated": True, "status": "200",
+            "timestamp": "t",
+            "module": "m",
+            "kind": "http",
+            "destination": "https://x/",
+            "proxy": "socks5h://127.0.0.1:9050",
+            "user_agent": None,
+            "tor_rotated": True,
+            "status": "200",
             "error": None,
         }
     ]
-    note = render_note("example-com", [], [{"module": "m", "target": "example.com", "started_at": "t"}], contacts=contacts)
+    note = render_note(
+        "example-com",
+        [],
+        [{"module": "m", "target": "example.com", "started_at": "t"}],
+        contacts=contacts,
+    )
     assert "socks5h://127.0.0.1:9050" in note
     section = note.split("## Outbound contacts")[1].split("## Analysis")[0]
     assert "| yes |" in section

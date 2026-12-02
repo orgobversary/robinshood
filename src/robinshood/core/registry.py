@@ -2,18 +2,19 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+from collections.abc import Callable
 from dataclasses import dataclass
 from types import ModuleType
 
 from robinshood import modules as modules_pkg
-from robinshood.core.types import ModuleSpec
+from robinshood.core.types import Finding, ModuleSpec, RunContext
 
 
 @dataclass(frozen=True)
 class RegisteredModule:
     spec: ModuleSpec
-    run: callable
-    validate_options: callable | None = None
+    run: Callable[[str, RunContext], list[Finding]]
+    validate_options: Callable[[dict], None] | None = None
 
 
 class Registry:
@@ -46,7 +47,7 @@ class Registry:
 
 
 def _iter_module_files(pkg: ModuleType):
-    for finder, name, is_pkg in pkgutil.walk_packages(pkg.__path__, prefix=f"{pkg.__name__}."):
+    for _finder, name, is_pkg in pkgutil.walk_packages(pkg.__path__, prefix=f"{pkg.__name__}."):
         if is_pkg:
             continue
         yield name

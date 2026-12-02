@@ -199,10 +199,11 @@ robinshood --proxy socks5h://127.0.0.1:9050 run subfinder example.com
 robinshood --proxy socks5h://127.0.0.1:9050 --tor-rotate run dns_doh example.com
 ```
 
-`whoami` verifies Robinshood's apparent egress. Requested Tor rotation fails
-closed: if Robinshood cannot request a new circuit, it blocks the run instead of
-quietly continuing with the old identity. A sweep rotates once before the batch,
-so all modules in that sweep share the resulting exit.
+`whoami` reports the apparent egress of its own HTTP request. Wrapper binaries
+receive best-effort proxy environment settings. Requested rotation requires a
+SOCKS proxy and successful Tor control request. Robinshood blocks external
+binary wrappers under that requirement. A sweep sends one control request
+before its workers start.
 
 ## Evidence layout
 
@@ -273,3 +274,9 @@ Read [docs/OPERATOR_GUIDE.md](docs/OPERATOR_GUIDE.md) for operational details an
 ## License
 
 Robinshood is released under the [MIT License](LICENSE).
+
+## Hardening and release workflow
+
+See [Architecture](docs/ARCHITECTURE.md), [Threat model](docs/THREAT_MODEL.md),
+[Privacy](docs/PRIVACY.md), and [Contributing](CONTRIBUTING.md) for execution
+boundaries, evidence handling, and package checks.

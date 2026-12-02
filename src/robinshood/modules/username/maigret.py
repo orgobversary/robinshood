@@ -29,10 +29,14 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     with tempfile.TemporaryDirectory() as workdir:
         ctx.exec(
             [
-                "maigret", username,
-                "--json", "ndjson",
-                "--folderoutput", workdir,
-                "--timeout", "10",
+                "maigret",
+                username,
+                "--json",
+                "ndjson",
+                "--folderoutput",
+                workdir,
+                "--timeout",
+                "10",
                 "--no-progressbar",
             ],
             timeout=600.0,

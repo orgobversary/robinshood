@@ -137,15 +137,17 @@ def test_gau_builds_only_validated_option_flags():
 
     gau.run("example.com", ctx)
 
-    assert calls == [[
-        "gau",
-        "--subs",
-        "--providers",
-        "wayback,otx",
-        "--threads",
-        "4",
-        "example.com",
-    ]]
+    assert calls == [
+        [
+            "gau",
+            "--subs",
+            "--providers",
+            "wayback,otx",
+            "--threads",
+            "4",
+            "example.com",
+        ]
+    ]
 
 
 def test_wayback_cdx_options_become_query_parameters():
@@ -303,45 +305,60 @@ def test_options_command_summarizes_every_module(capsys):
 
 
 def test_single_active_run_requires_confirmation_before_creating_case(tmp_path, capsys):
-    assert cli.main([
-        "--cases-dir",
-        str(tmp_path),
-        "run",
-        "dig_dns",
-        "example.com",
-    ]) == 2
+    assert (
+        cli.main(
+            [
+                "--cases-dir",
+                str(tmp_path),
+                "run",
+                "dig_dns",
+                "example.com",
+            ]
+        )
+        == 2
+    )
     output = capsys.readouterr()
     assert "refusing to run active modules" in output.err
     assert list(tmp_path.iterdir()) == []
 
 
 def test_axfr_cross_option_validation_happens_before_case_creation(tmp_path, capsys):
-    assert cli.main([
-        "--cases-dir",
-        str(tmp_path),
-        "run",
-        "dig_dns",
-        "example.com",
-        "--option",
-        "record_type=AXFR",
-        "--yes",
-    ]) == 2
+    assert (
+        cli.main(
+            [
+                "--cases-dir",
+                str(tmp_path),
+                "run",
+                "dig_dns",
+                "example.com",
+                "--option",
+                "record_type=AXFR",
+                "--yes",
+            ]
+        )
+        == 2
+    )
     output = capsys.readouterr()
     assert "AXFR requires server" in output.err
     assert list(tmp_path.iterdir()) == []
 
 
 def test_dig_server_cannot_be_a_flag(tmp_path, capsys):
-    assert cli.main([
-        "--cases-dir",
-        str(tmp_path),
-        "run",
-        "dig_dns",
-        "example.com",
-        "--option",
-        "server=-f",
-        "--yes",
-    ]) == 2
+    assert (
+        cli.main(
+            [
+                "--cases-dir",
+                str(tmp_path),
+                "run",
+                "dig_dns",
+                "example.com",
+                "--option",
+                "server=-f",
+                "--yes",
+            ]
+        )
+        == 2
+    )
     output = capsys.readouterr()
     assert "invalid dig_dns server" in output.err
     assert list(tmp_path.iterdir()) == []

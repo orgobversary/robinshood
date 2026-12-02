@@ -23,7 +23,9 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     # requests/day cap is hit — never mistake that for "no hostnames found".
     if not text or "API count exceeded" in text:
         if "API count exceeded" in text:
-            raise RuntimeError("hackertarget.com free-tier rate limit hit (50 requests/day) — try later")
+            raise RuntimeError(
+                "hackertarget.com free-tier rate limit hit (50 requests/day) — try later"
+            )
         return []
 
     findings: list[Finding] = []
@@ -36,8 +38,12 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
         seen.add(hostname)
         findings.append(
             Finding(
-                type="domain", value=hostname, module=MODULE.name, target=target,
-                source_url=f"{url}?q={target}", raw={"ip": ip.strip()},
+                type="domain",
+                value=hostname,
+                module=MODULE.name,
+                target=target,
+                source_url=f"{url}?q={target}",
+                raw={"ip": ip.strip()},
             )
         )
     return findings

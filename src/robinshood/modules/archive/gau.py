@@ -60,6 +60,12 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
             continue
         seen.add(url)
         findings.append(
-            Finding(type="archived_url", value=url, module=MODULE.name, target=domain, source_url=MODULE.source_url)
+            Finding(
+                type="archived_url",
+                value=url,
+                module=MODULE.name,
+                target=domain,
+                source_url=MODULE.source_url,
+            )
         )
     return findings

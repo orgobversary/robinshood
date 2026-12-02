@@ -50,7 +50,7 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
     header, *body = rows
     findings: list[Finding] = []
     for row in body:
-        record = dict(zip(header, row))
+        record = dict(zip(header, row, strict=False))
         findings.append(
             Finding(
                 type="archived_url",

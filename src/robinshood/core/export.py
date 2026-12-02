@@ -24,16 +24,14 @@ class ExportError(Exception):
 
 def default_limit(env: dict | None = None) -> int:
     """Findings inlined per type, from $ROBINSHOOD_EXPORT_LIMIT when set."""
-    env = env if env is not None else os.environ
-    raw = env.get("ROBINSHOOD_EXPORT_LIMIT")
+    environ = env if env is not None else os.environ
+    raw = environ.get("ROBINSHOOD_EXPORT_LIMIT")
     if raw is None or not str(raw).strip():
         return DEFAULT_LIMIT
     try:
         value = int(raw)
     except ValueError:
-        raise ExportError(
-            f"ROBINSHOOD_EXPORT_LIMIT must be an integer, got {raw!r}"
-        ) from None
+        raise ExportError(f"ROBINSHOOD_EXPORT_LIMIT must be an integer, got {raw!r}") from None
     if value < 0:
         raise ExportError("ROBINSHOOD_EXPORT_LIMIT cannot be negative (use 0 for unlimited)")
     return value
@@ -186,12 +184,16 @@ def _render(
 
     # Single pass over confidence values, shared by the has_unverified frontmatter
     # field below and the warning callout in the findings section.
-    unverified_count = sum(1 for g in groups for _, _, confidence in g.values if confidence == "Unverified")
+    unverified_count = sum(
+        1 for g in groups for _, _, confidence in g.values if confidence == "Unverified"
+    )
     has_unverified = unverified_count > 0
 
     categories = sorted({module_info.get(m, ("unknown", False))[0] for m in modules})
     finding_types = sorted(g.type for g in groups)
-    passive_only = all(module_info.get(m, ("unknown", False))[1] for m in modules) if modules else True
+    passive_only = (
+        all(module_info.get(m, ("unknown", False))[1] for m in modules) if modules else True
+    )
 
     label_set = sorted({row["label"] for row in (labels or [])})
 
@@ -210,7 +212,9 @@ def _render(
     out.append(f"tags: [recon/{target_type}]")
     out.append(f"labels: [{', '.join(label_set)}]" if label_set else "labels: []")
     out.append(f"categories: [{', '.join(categories)}]" if categories else "categories: []")
-    out.append(f"finding_types: [{', '.join(finding_types)}]" if finding_types else "finding_types: []")
+    out.append(
+        f"finding_types: [{', '.join(finding_types)}]" if finding_types else "finding_types: []"
+    )
     out.append(f"passive_only: {'true' if passive_only else 'false'}")
     out.append(f"has_unverified: {'true' if has_unverified else 'false'}")
     out.append("record_type: case")
@@ -413,11 +417,10 @@ def is_generated(path: Path) -> bool:
 def _prepare(case: Case) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
     if not _SAFE_SLUG.match(case.slug):
         raise ExportError(f"refusing to export case with unsafe name: {case.slug!r}")
-    findings = case.load_findings()
-    evidence = case.load_evidence()
+    findings, evidence, labels, contacts = case.load_snapshot()
     if not findings and not evidence:
         raise ExportError(f"case {case.slug!r} has no findings and no runs — nothing to export")
-    return findings, evidence, case.load_labels(), case.load_contacts()
+    return findings, evidence, labels, contacts
 
 
 def preview_case(
@@ -446,8 +449,15 @@ def preview_case(
     # would otherwise do its own, doubling the work on a 40k-finding case.
     groups = _dedupe_findings(findings)
     note = _render(
-        case.slug, findings, groups, evidence, limit=limit, known_slugs=known_slugs,
-        labels=labels, module_info=module_info, contacts=contacts,
+        case.slug,
+        findings,
+        groups,
+        evidence,
+        limit=limit,
+        known_slugs=known_slugs,
+        labels=labels,
+        module_info=module_info,
+        contacts=contacts,
     )
     total = sum(len(g.values) for g in groups)
     shown = sum(len(g.values) if limit <= 0 else min(len(g.values), limit) for g in groups)
@@ -479,8 +489,12 @@ def preview_export(
     known = set(list_cases(cases_root))
     return [
         preview_case(
-            Case(cases_root, slug), vault_dir, limit=limit, force=force,
-            known_slugs=known, module_info=module_info,
+            Case(cases_root, slug),
+            vault_dir,
+            limit=limit,
+            force=force,
+            known_slugs=known,
+            module_info=module_info,
         )
         for slug in slugs
     ]
@@ -507,8 +521,14 @@ def export_case(
 
     note_path.write_text(
         render_note(
-            case.slug, findings, evidence, limit=limit, known_slugs=known_slugs,
-            labels=labels, module_info=module_info, contacts=contacts,
+            case.slug,
+            findings,
+            evidence,
+            limit=limit,
+            known_slugs=known_slugs,
+            labels=labels,
+            module_info=module_info,
+            contacts=contacts,
         ),
         encoding="utf-8",
     )

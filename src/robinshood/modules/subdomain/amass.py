@@ -19,7 +19,9 @@ MODULE = ModuleSpec(
 # Defends against a banner/summary line slipping past -silent on some amass
 # versions (behavior has drifted across releases — verify against the
 # installed binary before relying on it).
-_HOSTNAME_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
+_HOSTNAME_RE = re.compile(
+    r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+)
 
 
 def run(target: str, ctx: RunContext) -> list[Finding]:
@@ -36,6 +38,12 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
             continue
         seen.add(name)
         findings.append(
-            Finding(type="domain", value=name, module=MODULE.name, target=domain, source_url=MODULE.source_url)
+            Finding(
+                type="domain",
+                value=name,
+                module=MODULE.name,
+                target=domain,
+                source_url=MODULE.source_url,
+            )
         )
     return findings

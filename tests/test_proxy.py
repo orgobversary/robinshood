@@ -13,8 +13,13 @@ from robinshood.core.shell import proxy_env, run_command
 
 def _whoami_args(**overrides):
     defaults = dict(
-        proxy=None, user_agent=None, json=False, timeout=5.0,
-        tor_rotate=False, tor_control=None, tor_control_password=None,
+        proxy=None,
+        user_agent=None,
+        json=False,
+        timeout=5.0,
+        tor_rotate=False,
+        tor_control=None,
+        tor_control_password=None,
     )
     defaults.update(overrides)
     return argparse.Namespace(**defaults)
@@ -104,6 +109,7 @@ def test_cli_user_agent_flag_beats_env_var(monkeypatch):
 # live) — cmd_whoami must surface that as an error, never silently show
 # blank fields as if nothing were wrong.
 
+
 def _mock_build_client(status: int, body: bytes, urls: list[str]):
     def handler(request: httpx.Request) -> httpx.Response:
         urls.append(str(request.url))
@@ -128,7 +134,9 @@ def test_cmd_whoami_reports_non_200_instead_of_blank_fields(monkeypatch, capsys)
 def test_cmd_whoami_queries_check_torproject_when_proxied(monkeypatch):
     urls: list[str] = []
     monkeypatch.setattr(
-        cli_module, "build_client", _mock_build_client(200, b'{"IsTor": true, "IP": "1.2.3.4"}', urls)
+        cli_module,
+        "build_client",
+        _mock_build_client(200, b'{"IsTor": true, "IP": "1.2.3.4"}', urls),
     )
     rc = cmd_whoami(_whoami_args(proxy="socks5h://127.0.0.1:9050"))
     assert rc == 0
@@ -138,7 +146,9 @@ def test_cmd_whoami_queries_check_torproject_when_proxied(monkeypatch):
 def test_cmd_whoami_queries_ipinfo_when_unproxied(monkeypatch):
     urls: list[str] = []
     monkeypatch.setattr(
-        cli_module, "build_client", _mock_build_client(200, b'{"ip": "1.2.3.4", "org": "Example Org"}', urls)
+        cli_module,
+        "build_client",
+        _mock_build_client(200, b'{"ip": "1.2.3.4", "org": "Example Org"}', urls),
     )
     rc = cmd_whoami(_whoami_args(proxy=None))
     assert rc == 0
@@ -147,7 +157,8 @@ def test_cmd_whoami_queries_ipinfo_when_unproxied(monkeypatch):
 
 def test_cmd_whoami_json_output_includes_source(monkeypatch, capsys):
     monkeypatch.setattr(
-        cli_module, "build_client",
+        cli_module,
+        "build_client",
         _mock_build_client(200, b'{"IsTor": true, "IP": "1.2.3.4"}', []),
     )
     rc = cmd_whoami(_whoami_args(proxy="socks5h://127.0.0.1:9050", json=True))
@@ -155,3 +166,35 @@ def test_cmd_whoami_json_output_includes_source(monkeypatch, capsys):
     assert rc == 0
     assert '"source": "check.torproject.org"' in captured.out
     assert '"IsTor": true' in captured.out
+
+
+def test_requested_rotation_without_proxy_blocks_before_network(monkeypatch, tmp_path, capsys):
+    from unittest.mock import Mock
+
+    monkeypatch.delenv("ROBINSHOOD_PROXY", raising=False)
+    rotate = Mock(side_effect=AssertionError("unexpected control contact"))
+    client = Mock(side_effect=AssertionError("unexpected HTTP client"))
+    monkeypatch.setattr(cli_module, "new_identity", rotate)
+    monkeypatch.setattr(cli_module, "build_client", client)
+    for command in (["whoami"], ["run", "dns_doh", "example.com"], ["sweep", "example.com"]):
+        assert cli_module.main(["--cases-dir", str(tmp_path), "--tor-rotate", *command]) == 2
+    rotate.assert_not_called()
+    client.assert_not_called()
+    assert "requires a configured SOCKS proxy" in capsys.readouterr().err
+
+
+def test_whoami_json_redacts_proxy_credentials(monkeypatch, capsys):
+    urls = []
+    monkeypatch.setattr(
+        cli_module,
+        "build_client",
+        _mock_build_client(200, b'{"IP":"192.0.2.1","echo":"fixture-pass"}', urls),
+    )
+    assert (
+        cmd_whoami(_whoami_args(proxy="socks5://operator:fixture-pass@localhost:9050", json=True))
+        == 0
+    )
+    stdout = capsys.readouterr().out
+    assert "fixture-pass" not in stdout
+    assert "operator" not in stdout
+    assert "192.0.2.1" in stdout

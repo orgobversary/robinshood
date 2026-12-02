@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from robinshood.core.case import Case
+from robinshood.core.egress import ContactEvent
 from robinshood.core.export import (
     ExportError,
     default_limit,
@@ -11,7 +12,6 @@ from robinshood.core.export import (
     preview_case,
     render_note,
 )
-from robinshood.core.egress import ContactEvent
 from robinshood.core.types import Finding, ModuleResult
 
 
@@ -51,6 +51,7 @@ def _seed(root, target="example.com", n=120):
 
 # ── determinism ───────────────────────────────────────────────
 
+
 def test_render_is_byte_identical_across_calls(tmp_path):
     case = _seed(tmp_path)
     a = render_note(case.slug, case.load_findings(), case.load_evidence())
@@ -65,13 +66,21 @@ def test_render_with_contacts_is_byte_identical_across_calls(tmp_path):
     case = _seed(tmp_path)
     result = _result("dns_doh", "example.com", [])
     result.contacts = [
-        ContactEvent(timestamp="t", module="dns_doh", kind="http", destination="https://dns.google/resolve"),
-        ContactEvent(timestamp="t2", module="dns_doh", kind="http", destination="https://dns.google/resolve2"),
+        ContactEvent(
+            timestamp="t", module="dns_doh", kind="http", destination="https://dns.google/resolve"
+        ),
+        ContactEvent(
+            timestamp="t2", module="dns_doh", kind="http", destination="https://dns.google/resolve2"
+        ),
     ]
     case.record_result(result)
 
-    a = render_note(case.slug, case.load_findings(), case.load_evidence(), contacts=case.load_contacts())
-    b = render_note(case.slug, case.load_findings(), case.load_evidence(), contacts=case.load_contacts())
+    a = render_note(
+        case.slug, case.load_findings(), case.load_evidence(), contacts=case.load_contacts()
+    )
+    b = render_note(
+        case.slug, case.load_findings(), case.load_evidence(), contacts=case.load_contacts()
+    )
     assert a == b
     assert a.count("dns.google/resolve") == 2  # both distinct URLs present, in file order
 
@@ -131,6 +140,7 @@ def test_export_creates_no_directories_beyond_the_vault(tmp_path):
 
 # ── configurable limit ────────────────────────────────────────
 
+
 def test_default_limit_falls_back_to_50():
     assert default_limit({}) == 50
 
@@ -163,6 +173,7 @@ def test_limit_controls_how_much_reaches_the_vault(tmp_path, limit, expected_sho
 
 # ── preview ───────────────────────────────────────────────────
 
+
 def test_preview_matches_what_export_writes(tmp_path):
     """The previewed byte count must equal the file actually written, or the
     preview is worse than useless."""
@@ -184,7 +195,7 @@ def test_preview_counts_total_and_inlined_separately(tmp_path):
     case = _seed(tmp_path / "cases", n=300)
     preview = preview_case(case, tmp_path / "vault", limit=50)
     assert preview.finding_count == 301  # 300 domains + 1 ip
-    assert preview.shown_count == 51     # 50 domains + 1 ip
+    assert preview.shown_count == 51  # 50 domains + 1 ip
 
 
 def test_preview_reports_new_then_overwrite(tmp_path):
@@ -223,6 +234,7 @@ def test_human_bytes(n, expected):
 
 # ── Unverified warning callout ───────────────────────────────────
 
+
 def test_render_flags_unverified_findings_with_warning_callout(tmp_path):
     case = Case.open(tmp_path, "obversarystudios.org")
     case.record_result(
@@ -230,10 +242,20 @@ def test_render_flags_unverified_findings_with_warning_callout(tmp_path):
             "sherlock",
             "obversarystudios.org",
             [
-                Finding(type="profile", value="https://x.com/a", module="sherlock",
-                        target="obversarystudios.org", confidence="Unverified"),
-                Finding(type="profile", value="https://x.com/b", module="sherlock",
-                        target="obversarystudios.org", confidence="Unverified"),
+                Finding(
+                    type="profile",
+                    value="https://x.com/a",
+                    module="sherlock",
+                    target="obversarystudios.org",
+                    confidence="Unverified",
+                ),
+                Finding(
+                    type="profile",
+                    value="https://x.com/b",
+                    module="sherlock",
+                    target="obversarystudios.org",
+                    confidence="Unverified",
+                ),
             ],
         )
     )
@@ -254,8 +276,13 @@ def test_warning_callout_count_is_unaffected_by_limit(tmp_path):
             "sherlock",
             "obversarystudios.org",
             [
-                Finding(type="profile", value=f"https://x.com/{i}", module="sherlock",
-                        target="obversarystudios.org", confidence="Unverified")
+                Finding(
+                    type="profile",
+                    value=f"https://x.com/{i}",
+                    module="sherlock",
+                    target="obversarystudios.org",
+                    confidence="Unverified",
+                )
                 for i in range(30)
             ],
         )
@@ -268,17 +295,22 @@ def test_warning_callout_count_is_unaffected_by_limit(tmp_path):
 
 # ── custom labels ─────────────────────────────────────────────────
 
+
 def test_render_includes_sorted_labels(tmp_path):
     case = _seed(tmp_path)
     case.record_label("bug-bounty")
     case.record_label("Client Work")
-    note = render_note(case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels())
+    note = render_note(
+        case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels()
+    )
     assert "labels: [bug-bounty, client-work]" in note
 
 
 def test_render_labels_empty_when_none_added(tmp_path):
     case = _seed(tmp_path)
-    note = render_note(case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels())
+    note = render_note(
+        case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels()
+    )
     assert "labels: []" in note
 
 
@@ -286,14 +318,18 @@ def test_render_duplicate_label_adds_collapse(tmp_path):
     case = _seed(tmp_path)
     case.record_label("bug-bounty")
     case.record_label("bug-bounty")
-    note = render_note(case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels())
+    note = render_note(
+        case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels()
+    )
     assert "labels: [bug-bounty]" in note
 
 
 def test_existing_tags_field_is_untouched_by_labels(tmp_path):
     case = _seed(tmp_path)
     case.record_label("bug-bounty")
-    note = render_note(case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels())
+    note = render_note(
+        case.slug, case.load_findings(), case.load_evidence(), labels=case.load_labels()
+    )
     assert "tags: [recon/domain]" in note
 
 
@@ -331,7 +367,14 @@ def test_render_passive_only_false_when_an_active_module_ran(tmp_path):
         _result(
             "httpx_probe",
             "example.com",
-            [Finding(type="url", value="https://example.com", module="httpx_probe", target="example.com")],
+            [
+                Finding(
+                    type="url",
+                    value="https://example.com",
+                    module="httpx_probe",
+                    target="example.com",
+                )
+            ],
         )
     )
     note = render_note(
@@ -349,8 +392,15 @@ def test_render_has_unverified_field_matches_callout(tmp_path):
         _result(
             "sherlock",
             "example.com",
-            [Finding(type="profile", value="https://x.com/a", module="sherlock",
-                     target="example.com", confidence="Unverified")],
+            [
+                Finding(
+                    type="profile",
+                    value="https://x.com/a",
+                    module="sherlock",
+                    target="example.com",
+                    confidence="Unverified",
+                )
+            ],
         )
     )
     note = render_note(case.slug, case.load_findings(), case.load_evidence())

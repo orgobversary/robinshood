@@ -12,6 +12,9 @@
 #
 set -euo pipefail
 
+SHERLOCK_VERSION="${SHERLOCK_VERSION:-0.16.2}"
+MAIGRET_VERSION="${MAIGRET_VERSION:-0.6.7}"
+PHOTON_REVISION="${PHOTON_REVISION:-c8d2566841d69a268b244609921143d84b72b0c6}"
 SUBFINDER_VERSION="${SUBFINDER_VERSION:-2.15.0}"
 AMASS_VERSION="${AMASS_VERSION:-4.2.0}"
 GAU_VERSION="${GAU_VERSION:-2.2.4}"
@@ -32,7 +35,7 @@ install_sherlock() {
   fi
   need pipx
   say "installing sherlock via pipx"
-  pipx install sherlock-project
+  pipx install "sherlock-project==${SHERLOCK_VERSION}"
 }
 
 install_maigret() {
@@ -42,7 +45,7 @@ install_maigret() {
   fi
   need pipx
   say "installing maigret via pipx"
-  pipx install maigret
+  pipx install "maigret==${MAIGRET_VERSION}"
 }
 
 install_subfinder() {
@@ -55,7 +58,7 @@ install_subfinder() {
   # release binary, which is the only option on a container without Go.
   if command -v go >/dev/null 2>&1; then
     say "installing subfinder via go install"
-    go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+    go install -v "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v${SUBFINDER_VERSION}"
     return
   fi
 
@@ -129,9 +132,15 @@ install_photon() {
   need git
   need python3
 
-  if [ ! -d "$PHOTON_DIR" ]; then
-    say "cloning Photon to $PHOTON_DIR"
-    git clone --depth 1 https://github.com/s0md3v/Photon "$PHOTON_DIR"
+  if [ ! -d "$PHOTON_DIR/.git" ]; then
+    mkdir -p "$PHOTON_DIR"
+    git -C "$PHOTON_DIR" init --quiet
+    git -C "$PHOTON_DIR" remote add origin https://github.com/s0md3v/Photon.git
+  fi
+  if [ "$(git -C "$PHOTON_DIR" rev-parse HEAD 2>/dev/null || true)" != "$PHOTON_REVISION" ]; then
+    git -C "$PHOTON_DIR" fetch --depth 1 https://github.com/s0md3v/Photon.git "$PHOTON_REVISION"
+    test "$(git -C "$PHOTON_DIR" rev-parse FETCH_HEAD)" = "$PHOTON_REVISION"
+    git -C "$PHOTON_DIR" checkout --detach "$PHOTON_REVISION"
   fi
 
   # A plain `pip install --user` fails on modern Debian ("externally-managed-

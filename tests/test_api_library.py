@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 from robinshood.core.api_library import (
     ApiEntry,
     build_api_index,
@@ -67,9 +65,9 @@ def test_render_api_note_without_enrichment():
         configured=True,
     )
     note = render_api_note(entry)
-    assert "service: \"internetdb.shodan.io\"" in note
+    assert 'service: "internetdb.shodan.io"' in note
     assert "record_type: api" in note
-    assert "category: \"infra\"" in note
+    assert 'category: "infra"' in note
     assert "used_by_modules: [shodan_internetdb]" in note
     assert "configured: true" in note
     assert "generator: robinshood" in note
@@ -88,9 +86,11 @@ def test_render_api_note_with_enrichment_overrides_category_and_auth():
         category="breach",
         configured=False,
     )
-    note = render_api_note(entry, enrichment={"category": "Security", "https": "Yes", "cors": "Unknown"})
-    assert "category: \"Security\"" in note
-    assert "auth: \"apiKey\"" in note  # requires_key wins over any enrichment auth value
+    note = render_api_note(
+        entry, enrichment={"category": "Security", "https": "Yes", "cors": "Unknown"}
+    )
+    assert 'category: "Security"' in note
+    assert 'auth: "apiKey"' in note  # requires_key wins over any enrichment auth value
 
 
 def test_load_public_apis_enrichment_missing_dir_returns_empty(tmp_path):

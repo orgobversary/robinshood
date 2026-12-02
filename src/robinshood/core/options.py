@@ -15,9 +15,7 @@ def _choice(option: ModuleOption, raw: str) -> str:
         return by_casefold[raw.casefold()]
     except KeyError as exc:
         choices = ", ".join(option.choices)
-        raise ModuleOptionError(
-            f"option {option.name!r} must be one of: {choices}"
-        ) from exc
+        raise ModuleOptionError(f"option {option.name!r} must be one of: {choices}") from exc
 
 
 def parse_option_value(option: ModuleOption, raw: str) -> Any:
@@ -38,13 +36,9 @@ def parse_option_value(option: ModuleOption, raw: str) -> Any:
         except ValueError as exc:
             raise ModuleOptionError(f"option {option.name!r} must be an integer") from exc
         if option.minimum is not None and value < option.minimum:
-            raise ModuleOptionError(
-                f"option {option.name!r} must be at least {option.minimum}"
-            )
+            raise ModuleOptionError(f"option {option.name!r} must be at least {option.minimum}")
         if option.maximum is not None and value > option.maximum:
-            raise ModuleOptionError(
-                f"option {option.name!r} must be at most {option.maximum}"
-            )
+            raise ModuleOptionError(f"option {option.name!r} must be at most {option.maximum}")
         return value
     if option.kind == "choice":
         return _choice(option, raw.strip())
@@ -52,8 +46,8 @@ def parse_option_value(option: ModuleOption, raw: str) -> Any:
         values = tuple(part.strip() for part in raw.split(",") if part.strip())
         if not values:
             raise ModuleOptionError(f"option {option.name!r} requires at least one value")
-        normalized = tuple(_choice(option, value) for value in values)
-        return tuple(dict.fromkeys(normalized))
+        choices = tuple(_choice(option, value) for value in values)
+        return tuple(dict.fromkeys(choices))
     raise AssertionError(f"unhandled option kind: {option.kind}")
 
 
@@ -64,9 +58,7 @@ def parse_module_options(spec: ModuleSpec, raw_options: list[str]) -> dict[str, 
         name, separator, raw_value = raw_option.partition("=")
         name = name.strip()
         if not separator or not name:
-            raise ModuleOptionError(
-                f"invalid option {raw_option!r}; expected NAME=VALUE"
-            )
+            raise ModuleOptionError(f"invalid option {raw_option!r}; expected NAME=VALUE")
         if name not in declared:
             available = ", ".join(declared) or "(none)"
             raise ModuleOptionError(
@@ -80,9 +72,7 @@ def parse_module_options(spec: ModuleSpec, raw_options: list[str]) -> dict[str, 
 
 def effective_module_options(spec: ModuleSpec, overrides: dict[str, Any]) -> dict[str, Any]:
     effective = {
-        option.name: option.default
-        for option in spec.options
-        if option.default is not None
+        option.name: option.default for option in spec.options if option.default is not None
     }
     effective.update(overrides)
     return effective
@@ -102,8 +92,7 @@ def validate_module_options(
 
 def jsonable_options(options: dict[str, Any]) -> dict[str, Any]:
     return {
-        name: list(value) if isinstance(value, tuple) else value
-        for name, value in options.items()
+        name: list(value) if isinstance(value, tuple) else value for name, value in options.items()
     }
 
 

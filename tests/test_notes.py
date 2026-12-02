@@ -88,6 +88,7 @@ def test_timestamp_is_recorded(tmp_path):
 
 # ── interaction with export ───────────────────────────────────
 
+
 def test_generated_note_links_to_its_companion(tmp_path):
     case = _seed(tmp_path)
     note = render_note(case.slug, case.load_findings(), case.load_evidence())

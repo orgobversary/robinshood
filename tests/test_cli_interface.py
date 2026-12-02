@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import builtins
+import re
 
 from robinshood import cli
+
+_ANSI_STYLE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def test_no_command_prints_help_instead_of_launching_tui(capsys):
     assert cli.main([]) == 0
 
     output = capsys.readouterr()
-    assert "usage: robinshood" in output.out
+    assert "usage: robinshood" in _ANSI_STYLE.sub("", output.out)
     assert output.err == ""
 
 
@@ -21,7 +24,7 @@ def test_no_command_prints_brand_banner_in_interactive_terminal(monkeypatch, cap
     output = capsys.readouterr()
     assert "█▀█ █▀█ █▄▄" in output.out
     assert "evidence first · operator controlled" in output.out
-    assert "usage: robinshood" in output.out
+    assert "usage: robinshood" in _ANSI_STYLE.sub("", output.out)
 
 
 def test_banner_can_be_disabled(monkeypatch, capsys):
@@ -32,7 +35,7 @@ def test_banner_can_be_disabled(monkeypatch, capsys):
 
     output = capsys.readouterr()
     assert "█▀█ █▀█ █▄▄" not in output.out
-    assert "usage: robinshood" in output.out
+    assert "usage: robinshood" in _ANSI_STYLE.sub("", output.out)
 
 
 def test_tui_command_explains_how_to_install_optional_dependency(monkeypatch, capsys):

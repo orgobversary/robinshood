@@ -66,7 +66,13 @@ def test_shodan_internetdb_returns_empty_on_404(mock_ctx):
 
 def test_shodan_internetdb_parses_ports_and_vulns(mock_ctx):
     ctx = mock_ctx(
-        {"internetdb.shodan.io": {"ports": [22, 443], "cpes": ["cpe:/a:nginx"], "vulns": ["CVE-2021-1"]}}
+        {
+            "internetdb.shodan.io": {
+                "ports": [22, 443],
+                "cpes": ["cpe:/a:nginx"],
+                "vulns": ["CVE-2021-1"],
+            }
+        }
     )
     findings = shodan_internetdb.run("8.8.8.8", ctx)
     assert {f.type for f in findings} == {"port", "cpe", "vuln"}
