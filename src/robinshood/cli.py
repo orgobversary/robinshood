@@ -16,6 +16,7 @@ from robinshood.core.api_library import (
     render_api_note,
 )
 from robinshood.core.case import Case, list_cases, slugify
+from robinshood.core.case_verifier import verify_case
 from robinshood.core.detect import validate_target
 from robinshood.core.execution import module_context
 from robinshood.core.export import (
@@ -611,6 +612,16 @@ def cmd_note(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_verify_case(args: argparse.Namespace) -> int:
+    issues, legacy = verify_case(_cases_root(args.cases_dir), args.case)
+    for location in legacy:
+        print(f"{location}: legacy row without run_id; skipped correlation")
+    for issue in issues:
+        print(issue)
+    print(f"{args.case}: {len(issues)} issue(s), {len(legacy)} legacy row(s)")
+    return 1 if issues else 0
+
+
 def cmd_prune_cases(args: argparse.Namespace) -> int:
     if args.days < 1:
         raise ValueError("--days must be at least 1")
@@ -876,6 +887,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tui = sub.add_parser("tui", help="Launch the optional terminal interface")
     p_tui.set_defaults(func=cmd_tui)
+
+    p_verify = sub.add_parser("verify-case", help="Check case records without recovering them")
+    p_verify.add_argument("case", help="Exact case directory slug")
+    p_verify.set_defaults(func=cmd_verify_case)
 
     p_prune = sub.add_parser("prune-cases", help="Report cases older than a retention period")
     p_prune.add_argument(
