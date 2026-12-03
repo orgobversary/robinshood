@@ -208,6 +208,23 @@ discovery before handoff:
 .venv/bin/robinshood list
 ```
 
+## Verify a case without recovery
+
+Run `robinshood verify-case example-com` using the exact case directory slug.
+Use the global `--cases-dir` option if the case is stored outside the configured root.
+
+The verifier reports malformed JSONL by filename and one-based line number,
+duplicate evidence run IDs, findings or contacts without matching evidence, and
+mismatches between recorded and observed finding counts. Legacy rows with
+neither a schema version nor a run ID are reported separately and skipped during
+correlation. A schema-1.0 row without a valid run ID is an issue.
+
+The verifier uses a read-only shared lock when the case already has a lock file.
+A pending recovery journal or retention marker is reported and the scan stops
+before inspecting potentially incomplete rows. Verification leaves both markers
+and case records intact. The exit status is `0` when no issues are found,
+`1` for integrity issues or pending operations, and `2` if the case cannot be opened.
+
 ## Evidence recovery and retention
 
 Evidence schema 1.0 includes the package version, run ID, source, and status.
