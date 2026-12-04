@@ -31,7 +31,8 @@ def _gradient(fraction: float) -> tuple[int, int, int]:
     """Fade from neon green to dark green without losing glyphs on black."""
     start = (57, 255, 20)
     end = (33, 131, 58)
-    return tuple(round(a + (b - a) * fraction) for a, b in zip(start, end, strict=True))
+    red, green, blue = (round(a + (b - a) * fraction) for a, b in zip(start, end, strict=True))
+    return red, green, blue
 
 
 def _paint(text: str, rgb: tuple[int, int, int], *, truecolor: bool) -> str:
@@ -63,6 +64,4 @@ def render_banner() -> str:
         _paint(char, _gradient(i / (len(wordmark) - 1)), truecolor=truecolor)
         for i, char in enumerate(wordmark)
     )
-    return "\n".join(
-        (*lines, "", title, _paint(_TAGLINE, (127, 230, 122), truecolor=truecolor))
-    )
+    return "\n".join((*lines, "", title, _paint(_TAGLINE, (127, 230, 122), truecolor=truecolor)))
