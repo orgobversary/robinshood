@@ -37,11 +37,14 @@ def test_no_color(monkeypatch):
     assert render_banner() == BANNER
 
 
-@pytest.mark.parametrize(("tty", "disabled", "visible"), [
-    (True, False, True),
-    (True, True, False),
-    (False, False, False),
-])
+@pytest.mark.parametrize(
+    ("tty", "disabled", "visible"),
+    [
+        (True, False, True),
+        (True, True, False),
+        (False, False, False),
+    ],
+)
 def test_bare_command_banner(monkeypatch, capsys, tty, disabled, visible):
     monkeypatch.setattr(sys.stdout, "isatty", lambda: tty)
     monkeypatch.setenv("NO_COLOR", "1")
