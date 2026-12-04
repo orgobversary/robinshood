@@ -18,13 +18,16 @@ def test_no_command_prints_help_instead_of_launching_tui(capsys):
 
 def test_no_command_prints_brand_banner_in_interactive_terminal(monkeypatch, capsys):
     monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    monkeypatch.delenv("ROBINSHOOD_NO_BANNER", raising=False)
 
     assert cli.main([]) == 0
 
     output = capsys.readouterr()
-    assert "█▀█ █▀█ █▄▄" in output.out
-    assert "evidence first · operator controlled" in output.out
-    assert "usage: robinshood" in _ANSI_STYLE.sub("", output.out)
+    plain = _ANSI_STYLE.sub("", output.out)
+    assert "_======__" in plain
+    assert "R O B I N S H O O D" in plain
+    assert "evidence first · operator controlled" in plain
+    assert "usage: robinshood" in plain
 
 
 def test_banner_can_be_disabled(monkeypatch, capsys):
@@ -34,8 +37,11 @@ def test_banner_can_be_disabled(monkeypatch, capsys):
     assert cli.main([]) == 0
 
     output = capsys.readouterr()
-    assert "█▀█ █▀█ █▄▄" not in output.out
-    assert "usage: robinshood" in _ANSI_STYLE.sub("", output.out)
+    plain = _ANSI_STYLE.sub("", output.out)
+    assert "_======__" not in plain
+    assert "R O B I N S H O O D" not in plain
+    assert "evidence first · operator controlled" not in plain
+    assert "usage: robinshood" in plain
 
 
 def test_tui_command_explains_how_to_install_optional_dependency(monkeypatch, capsys):

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="520" viewBox="0 0 980 520" role="img" aria-labelledby="title desc">
+  <title id="title">Robinshood banner</title>
+  <desc id="desc">NomadBSD ASCII artwork with a neon green to black gradient and Robinshood wordmark.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#061406"/>
+      <stop offset="35%" stop-color="#021002"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </linearGradient>
+    <linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="0" y1="28" x2="0" y2="386">
+      <stop offset="0%" stop-color="#39ff14"/>
+      <stop offset="55%" stop-color="#1ea34a"/>
+      <stop offset="100%" stop-color="#21833a"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#39ff14"/>
+      <stop offset="70%" stop-color="#145c23"/>
+      <stop offset="100%" stop-color="#0b0b0b"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bg)"/>
+  <rect x="18" y="18" width="944" height="484" rx="18" fill="none" stroke="#113311" stroke-width="1.5"/>
+  <text xml:space="preserve" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="22" fill="url(#fg)" filter="url(#glow)"><tspan x="36" y="50">         _======__</tspan><tspan x="36" y="78">     (===============\</tspan><tspan x="36" y="106">   (===================\</tspan><tspan x="36" y="134">   _              _---__</tspan><tspan x="36" y="162">  (=               ====-</tspan><tspan x="36" y="190"> (=                ======</tspan><tspan x="36" y="218"> (==                ======</tspan><tspan x="36" y="246"> (==                ======</tspan><tspan x="36" y="274"> (==\ \=-_      _=/ /====/</tspan><tspan x="36" y="302">  (==\ \========/ /====/  /====-_</tspan><tspan x="36" y="330">   (==\ \=====/ /==/   /===--</tspan><tspan x="36" y="358">/================/  /===-</tspan><tspan x="36" y="386">\===========/</tspan></text>
+  <text x="490" y="410" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="30" font-weight="700" letter-spacing="7" fill="url(#titleGrad)">R O B I N S H O O D</text>
+  <text x="490" y="448" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" letter-spacing="2" fill="#7fe67a">evidence first · operator controlled</text>
+</svg>

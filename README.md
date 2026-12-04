@@ -1,27 +1,5 @@
 <div align="center">
-<pre>
-            ,dKNWWNKOxo;.
-          ;xKXOdoloOWMWX0d:.
-        .dNNd'     cNMMMMNKOx;.
-       .dWNo       .:oxO000KXKl.
-       .OMNl             .....
-        oNMXd,.
-        .lKWMNKkdollccc:::;;;,'..
-          .;ox0KNWWMMMMMMMMWWWWNK0xl,.
-               ..,;:ccloodxO0KNWMMMMNOc.
-                             .';lxKWMMWk'
-      ..,:ccc:,.                  .oXMMMO
-   .:d0NWWWWWMWXOo,.     .,cc:;,,'..oWMMW
- .c0WW0xl:;,;cd0NMNO:'..ldl;.    .'.:XMMM
- xWMKc.        .;OWMWX0xl.         .dWMMK
- WMWd.           .oKWMMXx,        .dNMMXc
- NMMK:.      ..:oxo:oOXMMNOdc:;;cxKWMWO;
- ;kXWN0xooodkOOko;.   .lONMMMMWWMMWKx;.
-   ,okKXXXKOxc'.        .:kKWMMWXOl'
-
-R O B I N S H O O D
-evidence first · operator controlled
-</pre>
+  <img src="docs/assets/robinshood-banner.svg" alt="Robinshood — evidence first · operator controlled" width="900">
 </div>
 
 <p align="center">
@@ -94,10 +72,12 @@ robinshood options dns_doh              # inspect typed module controls
 robinshood tui                       # requires the `tui` extra
 ```
 
-The interactive welcome uses the `nethydra.txt` artwork from the Obversary
-Studios logo library with a Robinshood text wordmark. It appears only when the
-CLI is opened without a command in a terminal, so redirected output and JSON
-remain clean. Set `ROBINSHOOD_NO_BANNER=1` to suppress it.
+The interactive welcome uses the `nomadbsd.txt` artwork from the Obversary
+Studios logo library with a Robinshood text wordmark and green gradient.
+Truecolor terminals receive RGB color; 256-color terminals receive a fallback
+palette. Other terminals and `NO_COLOR=1` receive plain text. It appears only
+when the CLI is opened without a command in a terminal, so redirected output
+and JSON remain clean. Set `ROBINSHOOD_NO_BANNER=1` to suppress it.
 
 The CLI returns `0` on success, `1` when a lookup ran but failed, and `2` for a
 usage or safety precondition error. JSON output is suitable for scripts.

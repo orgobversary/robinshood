@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from robinshood import __version__
-from robinshood.banner import BANNER
+from robinshood.banner import render_banner
 from robinshood.core.api_library import (
     build_api_index,
     load_public_apis_enrichment,
@@ -909,7 +909,7 @@ def main(argv: list[str] | None = None) -> int:
         # The artwork is an interactive welcome, not protocol output.  Keeping
         # it off redirected stdout means bare-command help remains scriptable.
         if sys.stdout.isatty() and not os.environ.get("ROBINSHOOD_NO_BANNER"):
-            print(BANNER)
+            print(render_banner())
         parser.print_help()
         return 0
     try:
