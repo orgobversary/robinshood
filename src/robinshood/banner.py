@@ -31,7 +31,7 @@ def _gradient(fraction: float) -> tuple[int, int, int]:
     """Fade from neon green to dark green without losing glyphs on black."""
     start = (57, 255, 20)
     end = (33, 131, 58)
-    return tuple(round(a + (b - a) * fraction) for a, b in zip(start, end))
+    return tuple(round(a + (b - a) * fraction) for a, b in zip(start, end, strict=True))
 
 
 def _paint(text: str, rgb: tuple[int, int, int], *, truecolor: bool) -> str:
