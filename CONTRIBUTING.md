@@ -6,7 +6,7 @@ machine paths out of diffs. Read [AGENTS.md](AGENTS.md) for module conventions.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[dev]' ruff mypy pytest-cov bandit pip-audit build twine
+python -m pip install -c constraints/ci.txt -e '.[dev]' ruff mypy pytest-cov bandit pip-audit build twine
 ruff check .
 ruff format --check .
 mypy src/robinshood

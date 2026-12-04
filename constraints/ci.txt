@@ -1,0 +1,24 @@
+# Robinshood approved CI dependency baseline
+# Derived from successful CI run 47401413897
+# and Security run 47401414124.
+
+# Runtime
+httpx==0.29.0
+textual==8.2.8
+
+# Testing and coverage
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pytest-cov==7.1.0
+
+# Static analysis
+ruff==0.17.6
+mypy==2.4.1
+
+# Security
+bandit==1.9.4
+pip-audit==2.10.1
+
+# Packaging and distribution
+build==1.6.1
+twine==7.0.0
