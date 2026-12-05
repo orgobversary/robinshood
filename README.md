@@ -49,11 +49,12 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[tui]"
 ```
 
-For development, install the test tools and optional TUI together:
+For development, use the pinned uv toolchain and the checked-in lockfile.
+See the [development setup](INSTALL.md#development-setup) to install uv.
 
 ```bash
-.venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/pytest -q
+uv sync --locked --extra tui
+uv run --locked --extra tui pytest -q
 ```
 
 See [INSTALL.md](INSTALL.md) for optional local tools, API keys, and proxy/Tor
