@@ -28,12 +28,38 @@ workflow remains available.
 
 ## Development setup
 
+From the checkout, install the uv version recorded in `.uv-version` (0.11.33).
+On Linux, download and run the versioned standalone installer as your user:
+
 ```bash
-.venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/pytest -q
+installer=$(mktemp)
+uv_version=$(cat .uv-version)
+curl -fsSLo "$installer" "https://astral.sh/uv/$uv_version/install.sh" && sh "$installer"
 ```
 
-The test suite is offline and does not require API keys or external binaries.
+Follow the installer's PATH instructions and check that `uv --version` reports
+0.11.33. See the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/)
+for other platforms. From the project root:
+
+```bash
+uv sync --locked --extra tui
+uv pip check
+uv run --locked --extra tui pytest -q --cov=robinshood
+uv run --locked robinshood list
+```
+
+uv manages the project environment in `.venv`. To keep an existing pip
+environment, set `UV_PROJECT_ENVIRONMENT=.venv-uv` before syncing and use
+`uv pip check --python .venv-uv/bin/python` to inspect that environment.
+The `.python-version` file selects Python 3.12 for development. The package
+supports Python 3.10 and newer, and CI tests 3.10 through 3.14.
+
+The default `dev` group installs all engineering tools, including Textual for
+offline TUI tests. Use `uv sync --locked --no-default-groups` for core only
+or add `--extra tui` for the terminal interface. Use the same group and extra
+flags with `uv run` to retain the selected environment. The public pip
+`.[dev]` extra continues to install its historical test dependencies during
+the CI transition. See [Contributing](CONTRIBUTING.md) for lock updates.
 
 ## Optional local tools
 

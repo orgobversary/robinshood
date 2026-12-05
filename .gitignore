@@ -14,3 +14,4 @@ cases/*/
 .mypy_cache/
 .ruff_cache/
 cases/.cases.lock
+.uv-cache/

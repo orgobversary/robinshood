@@ -13,15 +13,16 @@ case, export, or network logic in the TUI.
 
 ## Development
 
-Use a project-local virtual environment. Do not install dependencies into the
-host Python environment.
+Use the uv version in `.uv-version` and a project-local virtual environment.
+Install it as described in [INSTALL.md](INSTALL.md#development-setup). Keep
+host Python clean and use the committed lock for normal verification.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/pytest -q
-.venv/bin/robinshood list
-.venv/bin/robinshood tui
+uv lock --check
+uv sync --locked --extra tui
+uv run --locked --extra tui pytest -q
+uv run --locked robinshood list
+uv run --locked --extra tui robinshood tui
 ```
 
 Tests must not access the network or require optional OSINT binaries. Mock HTTP
