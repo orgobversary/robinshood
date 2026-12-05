@@ -22,8 +22,9 @@ git diff --check
 Mock HTTP and optional binaries in tests. Use descriptive Conventional Commit
 subjects, such as `fix(cache): bypass credentialed requests`. Open a pull request
 with the behavior change, relevant offline test results, and any compatibility
-impact. Proposed required checks are the CI test matrix, quality, packages, and
-the Security scan job. The initial branch-enabled coverage run reported 72%
+impact. Follow the [SCM governance guide](docs/SCM_GOVERNANCE.md) for branch
+synchronization, required checks, squash merges, release tags and rollbacks.
+The initial branch-enabled coverage run reported 72%
 combined coverage. CI uses a 70% minimum while interface-level coverage grows.
 
 To prepare a release, review the changelog, confirm the package version, and
