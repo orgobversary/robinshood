@@ -122,16 +122,15 @@ A matching tag triggers draft creation. Review the draft notes, wheel, sdist
 and digests before separately authorizing publication. Keep published tags
 fixed. Ship a correction under a new version.
 
-### Proposed release tag ruleset
+### Active release tag ruleset
 
-At the Phase 1 review, the repository listed only its main branch ruleset.
-The JSON below specifies a proposed tag ruleset for separate maintainer
-authorization. The pattern covers release tags matched by the workflow.
-Omitting a creation rule leaves creation open to anyone who already has
-permission to create tags. The empty bypass list would prevent updates and
-deletions of matching tags, including by maintainers while the rule is active.
-This protects tag references. Release assets and tag creation authorization
-remain separate responsibilities. See [GitHub's ruleset definitions](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
+The maintainer activated the [release-tag-protection ruleset](https://github.com/orgobversary/robinshood/rules/28806620)
+for tags matching `v*`. It blocks updates, force pushes and deletions, with
+no bypass actors. Users with existing tag-creation permission can create new
+release tags. The maintainer verifies the release commit before creating the
+tag and reviews release assets before publication.
+
+The following configuration records the active settings.
 
 ```json
 {
@@ -147,7 +146,8 @@ remain separate responsibilities. See [GitHub's ruleset definitions](https://doc
   },
   "rules": [
     {"type": "update"},
-    {"type": "deletion"}
+    {"type": "deletion"},
+    {"type": "non_fast_forward"}
   ]
 }
 ```
