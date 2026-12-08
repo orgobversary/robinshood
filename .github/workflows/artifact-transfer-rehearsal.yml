@@ -31,7 +31,9 @@ jobs:
         id: manifest
         run: |
           cd dist
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 2
+          files=(*)
+          test "${#files[@]}" -eq 2
+          test -f "${files[0]}" && test -f "${files[1]}"
           sha256sum -- * | LC_ALL=C sort | tee "$RUNNER_TEMP/expected-sha256.txt"
           printf 'encoded=%s\n' "$(base64 -w 0 "$RUNNER_TEMP/expected-sha256.txt")" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -53,6 +55,8 @@ jobs:
         run: |
           printf '%s' "$EXPECTED_MANIFEST" | base64 -d > "$RUNNER_TEMP/expected-sha256.txt"
           cd dist
-          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 2
+          files=(*)
+          test "${#files[@]}" -eq 2
+          test -f "${files[0]}" && test -f "${files[1]}"
           sha256sum -- * | LC_ALL=C sort | tee "$RUNNER_TEMP/actual-sha256.txt"
           diff -u "$RUNNER_TEMP/expected-sha256.txt" "$RUNNER_TEMP/actual-sha256.txt"
