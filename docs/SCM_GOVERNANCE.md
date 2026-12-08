@@ -96,6 +96,22 @@ spelling when editing the [CI workflow](../.github/workflows/ci.yml) or
 
 ## Dependency updates
 
+Hosted CI installs the exact version in `.uv-version` using a SHA-pinned
+`setup-uv` action. Jobs check the lock and synchronize selected groups with
+`--locked`; matrix jobs explicitly select and verify their interpreter.
+Package builds remain isolated, and the clean-wheel script independently tests
+the public pip core and TUI installations. The security job audits a locked
+export of the application and legacy `dev` extra (excluding the project itself),
+the same scope as the former constrained `pip freeze` audit. Bandit and the
+secret scan remain separate checks.
+
+Keep `constraints/ci.txt` and the public `dev` extra for existing pip consumers
+until their uses are independently reviewed. Dependabot's pip and Actions
+ecosystems remain enabled. The setup-python update in PR #3 still affects all
+workflows; PR #4 affects release artifact downloads. Review them independently,
+including the release-only artifact transfer, rather than closing them as a
+consequence of the uv migration.
+
 For each Dependabot or manual update, inspect the manifest or workflow diff,
 upstream release notes and compatibility requirements. Record old and new
 versions, why the update is needed, and which jobs use it. Verify action pins
