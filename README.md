@@ -51,6 +51,7 @@ python3 -m venv .venv
 
 For development, use the pinned uv toolchain and the checked-in lockfile.
 See the [development setup](INSTALL.md#development-setup) to install uv.
+For an optional isolated Linux check, see the [rootless Podman validation runbook](docs/PODMAN_VALIDATION.md).
 
 ```bash
 uv sync --locked --extra tui
