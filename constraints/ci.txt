@@ -12,7 +12,7 @@ pytest-asyncio==1.5.0
 pytest-cov==7.1.0
 
 # Static analysis
-ruff==0.17.6
+ruff==0.17.7
 mypy==2.4.1
 
 # Security
