@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add offline `inspect-document` for one authorized file. Record SHA-256,
+  size and bounded format indicators without storing the local path.
 - Validate Wayback captures over HTTPS and record UTC capture times and
   provider digests in deterministically ordered archive evidence.
 - Add `software_pypi` for explicitly selected public project and release

@@ -19,3 +19,8 @@ execution within the interface, misattributed evidence, and interrupted writes.
   sizes. It treats provider digests as claims. It never opens a distribution
   filename, executes package code, or follows embedded project or dependency
   links.
+- Inspect authorized files on trusted local filesystems, separate from case
+  storage. File and ZIP index reads are bounded. Archive metadata and file
+  signatures can be forged. No member is extracted and no active document
+  content is executed. Size and modification-time checks cannot rule out
+  every concurrent edit. Keep the source stable during inspection.

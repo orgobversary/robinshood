@@ -133,6 +133,10 @@ robinshood run crtsh_subdomains example.com
 robinshood run rdap_ip 8.8.8.8 --case client-acme --json
 ```
 
+For a local file, [inspect-document](docs/OPERATOR_GUIDE.md#local-document-inspection)
+records a SHA-256 fingerprint, byte count and format indicators in a named
+case without opening a network client or extracting archive members.
+
 For public PyPI metadata, inspect `robinshood options software_pypi` offline.
 Select a project with `pkg:pypi/NAME` or a release with `pkg:pypi/NAME@VERSION`.
 The [operator guide](docs/OPERATOR_GUIDE.md#public-pypi-metadata) describes

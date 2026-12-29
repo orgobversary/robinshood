@@ -8,6 +8,7 @@ from pathlib import Path
 
 from robinshood.core.case import Case, list_cases, slugify
 from robinshood.core.detect import detect_target_type
+from robinshood.core.documents import DOCUMENT_MODULE
 from robinshood.core.types import utc_now
 
 GENERATOR = "robinshood"
@@ -168,11 +169,13 @@ def _render(
     module_info = module_info or {}
 
     target = ""
+    document = False
     # chain, not (*evidence, *findings): the splat materialized a combined tuple
     # of every row in the case just to read the first target off the front.
     for row in itertools.chain(evidence, findings):
         if row.get("target"):
             target = row["target"]
+            document = row.get("module") == DOCUMENT_MODULE
             break
     if not target:
         target = slug
@@ -180,7 +183,7 @@ def _render(
     unique_count = sum(len(g.values) for g in groups)
     modules = sorted({row.get("module", "") for row in evidence if row.get("module")})
     timestamps = sorted(row["started_at"] for row in evidence if row.get("started_at"))
-    target_type = detect_target_type(target) or "unknown"
+    target_type = "document" if document else detect_target_type(target) or "unknown"
 
     # Single pass over confidence values, shared by the has_unverified frontmatter
     # field below and the warning callout in the findings section.
