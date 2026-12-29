@@ -85,6 +85,12 @@ A run records both success and failure. An empty result means the source returne
 no matching data; an exception or unusable response becomes a failed evidence
 record. Those states are intentionally different.
 
+For `dns_doh`, the resolver's DNS status is checked even when HTTP succeeds.
+A complete NXDOMAIN response or a NOERROR response with no answers contributes
+no findings for that record type. SERVFAIL, other DNS error statuses, and
+unusable responses such as a truncated reply fail the run. A DNS status error
+records the numeric status and requested record type in the evidence.
+
 A sweep runs compatible modules concurrently. Unavailable modules are skipped by
 default so missing binaries or keys do not bury real observations in predictable
 failures. Use `--include-unavailable` when the failure record itself is useful.

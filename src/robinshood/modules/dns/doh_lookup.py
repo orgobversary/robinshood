@@ -45,7 +45,24 @@ def run(target: str, ctx: RunContext) -> list[Finding]:
         )
         resp.raise_for_status()
         data = resp.json()
-        for answer in data.get("Answer", []):
+        if not isinstance(data, dict):
+            raise ValueError("expected a DNS response object")
+        status = data.get("Status")
+        if type(status) is not int:
+            raise ValueError("invalid or missing DNS Status")
+        truncated = data.get("TC", False)
+        if not isinstance(truncated, bool):
+            raise ValueError("invalid DNS TC flag")
+        if truncated:
+            raise ValueError("truncated DNS response")
+        if status == 3:  # NXDOMAIN can still include aliases in the answer section.
+            continue
+        if status != 0:
+            raise RuntimeError(f"DNS status {status} for {record_type} query")
+        answers = data.get("Answer", [])
+        if not isinstance(answers, list):
+            raise ValueError("expected a DNS Answer list")
+        for answer in answers:
             raw_value = answer.get("data", "")
             value = raw_value.strip('"') if record_type == "TXT" else raw_value
             findings.append(
