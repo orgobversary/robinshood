@@ -8,9 +8,9 @@ subcommand help for the exact current options.
 
 Robinshood does not decide what to investigate. The operator supplies a target
 and either selects one module or requests a sweep. Target shape determines the
-input type (`domain`, `ip`, `email`, `username`, `url`, `phone`, or `package`).
-Only compatible modules are considered. Package lookups require explicit
-module selection and are excluded from sweeps.
+input type (`domain`, `ip`, `email`, `username`, `url`, `phone`, `package`
+or `crossref`). Only compatible modules are considered. Package and Crossref
+lookups require explicit module selection and are excluded from sweeps.
 
 Each module declares:
 
@@ -146,6 +146,35 @@ closest observation retains its original precision. A valid empty reply
 returns no findings. A malformed row, off-host original, excess data or
 provider failure fails the run without partial findings. An eligible cache
 entry can contain the complete upstream response.
+
+### Crossref research and publishing records
+
+`robinshood options crossref_metadata` shows the installed adapter and its
+input forms offline. It has no adjustable provider options. An unknown module
+means the installed version lacks this integration.
+
+For a manual lookup, set `PUBLIC_ID` to one authorized public identifier.
+The following command requests a single record through the configured client
+and appends a case receipt. The JSON summary gives the normalized identifier
+and source URL. Selected metadata lives in the finding's `raw` object.
+
+```bash
+robinshood run crossref_metadata "${PUBLIC_ID:?}" --json
+```
+
+- `doi:10.NNNN/SUFFIX` accepts a 4–9 digit registrant and one 1–180 character
+  ASCII suffix starting with a letter or digit. Subsequent characters may
+  also include `.`, `_`, `+` and `-`. The lookup uses lowercase. A publication
+  keeps the work type and, when available, the first title, publisher and
+  issue date with year, month or day precision.
+- `crossref:member/ID` accepts 1–10 decimal digits without leading zeros.
+  A publishing organization keeps its primary name and optional DOI count.
+
+The adapter never follows links or loads a member's works. HTTP 404 is an
+empty success. Rate limits after shared retries, redirects, mismatched
+identities, malformed data or replies over 2 MiB produce a failure receipt
+and exit `1`. Unsupported identifiers return `2` before HTTP setup. An
+optional cache can retain the full reply.
 
 ## Local document inspection
 

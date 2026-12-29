@@ -9,6 +9,9 @@ _DOMAIN_RE = re.compile(
     r"(\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
 )
 _USERNAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,39}$")
+_CROSSREF_RE = re.compile(
+    r"doi:(10\.[0-9]{4,9}/[A-Za-z0-9][A-Za-z0-9._+-]{0,179})|crossref:member/([1-9][0-9]{0,9})"
+)
 # An explicit PyPI identifier keeps bare names out of package collection.
 _PYPI_RE = re.compile(
     r"pkg:pypi/([A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?)"
@@ -27,6 +30,16 @@ def parse_pypi_target(value: str) -> tuple[str, str | None]:
     return re.sub(r"[-_.]+", "-", match[1]).lower(), match[2]
 
 
+def parse_crossref_target(value: str) -> tuple[str, str]:
+    """Select a singleton record, never a query or related resource."""
+    match = _CROSSREF_RE.fullmatch(value)
+    if not match:
+        raise ValueError("expected a Crossref target doi:10.NNNN/SUFFIX or crossref:member/ID")
+    if match[1]:
+        return "work", match[1].lower()
+    return "member", match[2]
+
+
 def detect_target_type(value: str) -> str | None:
     """Classify for selection and display. Each module still validates its input."""
     value = value.strip()
@@ -34,6 +47,8 @@ def detect_target_type(value: str) -> str | None:
         return None
     if value[:4].lower() == "pkg:":
         return "package" if _PYPI_RE.fullmatch(value) else None
+    if value[:9].lower().startswith(("doi:", "crossref:")):
+        return "crossref" if _CROSSREF_RE.fullmatch(value) else None
     if value.startswith(("http://", "https://")):
         return "url"
     if "@" in value and _EMAIL_RE.match(value):
@@ -62,8 +77,11 @@ def validate_target(value: str, expected: str) -> None:
     if expected == "package":
         parse_pypi_target(value)
         return
-    if value[:4].lower() == "pkg:":
-        # A versioned package identifier can otherwise look like an email.
+    if expected == "crossref":
+        parse_crossref_target(value)
+        return
+    if value[:9].lower().startswith(("pkg:", "doi:", "crossref:")):
+        # Never route malformed explicit identifiers to an email provider.
         raise ValueError(f"expected a valid {expected} target")
 
     patterns = {

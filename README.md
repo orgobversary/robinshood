@@ -142,8 +142,10 @@ Select a project with `pkg:pypi/NAME` or a release with `pkg:pypi/NAME@VERSION`.
 The [operator guide](docs/OPERATOR_GUIDE.md#public-pypi-metadata) describes
 the explicit lookup, optional distribution metadata and error handling.
 
-Sweeps run available modules for supported target types. Package lookups
-require explicit selection.
+The [Crossref adapter](docs/OPERATOR_GUIDE.md#crossref-research-and-publishing-records)
+reads one publication or publishing organization by identifier.
+Sweeps run available modules for supported target types. Package and
+Crossref lookups require explicit selection.
 
 ```bash
 robinshood sweep example.com
@@ -237,6 +239,7 @@ to case files.
 | `shodan_internetdb` | IP | port, CPE, vulnerability | none |
 | `numlookup_phone` | phone | carrier, line type, geography | `NUMLOOKUP_API_KEY` |
 | `ripestat_abuse` | IP | abuse contact | none |
+| `crossref_metadata` | crossref | publication or publishing organization | none |
 | `ripestat_routing` | IP | ASN, prefix | none |
 | `software_pypi` | package | release and optional distribution metadata | none |
 | `amass` | domain | domain | `amass` binary |
