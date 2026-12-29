@@ -228,7 +228,7 @@ to case files.
 | `amass` | domain | domain | `amass` binary |
 | `subfinder` | domain | domain | `subfinder` binary |
 | `alienvault_otx` | domain | threat pulse | none |
-| `github_user_lookup` | username | profile | none |
+| `github_user_lookup` | username | exact GitHub profile and public account type | none |
 | `maigret` | username | profile | `maigret` binary |
 | `sherlock` | username | profile | `sherlock` binary |
 | `rdap_domain` | domain | registrar, nameserver | none |
