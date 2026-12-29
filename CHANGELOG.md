@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `owned_service` for an approved HTTPS status and TLS date observation
+  on one explicitly configured owned host. Exclude it from sweeps.
+- Omit potentially sensitive HTTPX remote protocol and invalid URL details
+  from module failures and HTTP contact records.
 - Add `crossref_metadata` for an explicit publication DOI or publisher
   member ID, with partial date precision and limited evidence fields.
 - Add offline `inspect-document` for one authorized file. Record SHA-256,

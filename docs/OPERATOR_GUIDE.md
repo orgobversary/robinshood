@@ -8,9 +8,9 @@ subcommand help for the exact current options.
 
 Robinshood does not decide what to investigate. The operator supplies a target
 and either selects one module or requests a sweep. Target shape determines the
-input type (`domain`, `ip`, `email`, `username`, `url`, `phone`, `package`
-or `crossref`). Only compatible modules are considered. Package and Crossref
-lookups require explicit module selection and are excluded from sweeps.
+input type (`domain`, `ip`, `email`, `username`, `url`, `phone`, `package`,
+`crossref` or `owned`). Package, Crossref and owned-service runs require
+explicit module selection and are excluded from sweeps.
 
 Each module declares:
 
@@ -175,6 +175,40 @@ empty success. Rate limits after shared retries, redirects, mismatched
 identities, malformed data or replies over 2 MiB produce a failure receipt
 and exit `1`. Unsupported identifiers return `2` before HTTP setup. An
 optional cache can retain the full reply.
+
+### Owned HTTPS service
+
+`robinshood options owned_service` lists the two endpoint choices offline.
+An unknown module means the installed version lacks this adapter. For a
+manual check, first set `ROBINSHOOD_OWNED_DOMAIN` to one exact host you
+control. Use lowercase ASCII labels and a letter-only final label of at
+least two letters. Wildcards, addresses, paths, ports and lists are invalid.
+The value is public configuration and appears as the case target.
+
+```bash
+robinshood run owned_service "owned:${ROBINSHOOD_OWNED_DOMAIN:?}" --json
+```
+
+The CLI asks for active approval. Missing configuration, a different host
+or refusal stops the run before HTTP setup (exit 2). `--yes` confirms the
+active action and still requires the configured host. The TUI uses the same
+checks. The module never joins a sweep.
+
+An approved run sends HTTPS HEAD to `/` on port 443. Set
+`--option endpoint=security_txt` to check only `/.well-known/security.txt`
+instead. There is no redirect, body read, GET fallback or local cache replay.
+The shared client uses a five-second connect timeout, a fixed ten-second
+read/write budget and the usual transient retries. The JSON summary and
+case findings include the status and available peer certificate expiry.
+Case details include HSTS header presence and the start of the peer validity
+interval. Missing transport metadata sets `tls_dates_available` to false.
+The receipt's `duration_ms` includes retries and processing time.
+
+A policy-path 404 is a recorded status observation. Other non-2xx responses,
+TLS verification failures and malformed validity dates fail the run (exit 1).
+Each attempted connection through the HTTP transport has a contact record.
+Status alone cannot establish policy content or effectiveness. The tool
+makes no claims about future availability.
 
 ## Local document inspection
 

@@ -17,7 +17,8 @@ changes. Repository history and verification evidence establish milestone status
 | IE-05 | Collect metadata for an explicitly selected public software package | IE-04 | MERGED in [#23](https://github.com/orgobversary/robinshood/pull/23) at `e9ba80c0b2008a83cfb7f280d866747976185423`. The baseline passed 441 tests at 81.76%. The initial 54 cases failed before the module existed. The candidate passed 519 tests per interpreter at 83.28% combined coverage, including all 52 adapter and 16 bounded-reader branches. The standard gates, rootless Podman suite and installed-wheel smoke passed. All 16 pre-merge checks passed. |
 | IE-06 | Validate and preserve Wayback capture metadata | IE-05 | MERGED in [#24](https://github.com/orgobversary/robinshood/pull/24) at `356d42c98290eeea5560c404bd5002ede2e0b3f9`. The baseline passed 519 tests. The first archive fixtures exposed 34 failures. All 50 branches in the changed archive code ran. The candidate passed 577 tests per interpreter at 84.21% combined coverage. All 16 pre-merge checks passed. |
 | IE-07 | Fingerprint one explicitly supplied local document offline | IE-06 | MERGED in [#25](https://github.com/orgobversary/robinshood/pull/25) at `e3b8d537f66c5f435bdbb848a8465ef97fb8dfe4`. The baseline passed 577 tests. All 21 initial cases failed without the command. The rootless offline suite and installed-wheel smoke passed. The candidate passed 602 tests per interpreter at 85.56–85.61% combined coverage. All 16 pre-merge checks passed. |
-| IE-08 | Read one public Crossref work or member record | IE-07 | VERIFIED locally. The baseline passed 602 tests. The first 54 cases failed without the adapter. All 32 adapter branches ran. The isolated core wheel passed 177 tests on Python 3.10 with HTTPX 0.27.0. The candidate passed 659 tests per interpreter at 85.98–86.03% combined coverage. |
+| IE-08 | Read one public Crossref work or member record | IE-07 | MERGED in [#26](https://github.com/orgobversary/robinshood/pull/26) at `2e2e3473479c64fae394f61e5b3e6039870a09e5`. The baseline passed 602 tests. The first 54 cases failed without the adapter. All 32 adapter branches ran. The isolated core wheel passed 177 tests on Python 3.10 with HTTPX 0.27.0. The candidate passed 659 tests per interpreter at 85.98–86.03% combined coverage. All 16 pre-merge checks passed. |
+| IE-09 | Observe HTTPS status and peer certificate dates for one configured owned service | IE-08 | VERIFIED locally. The baseline passed 659 tests. The initial 50 cases failed without the monitor. Review added coverage for invalid dates and protocol error privacy. All 12 monitor branches ran. A Python 3.10 wheel with HTTPX 0.27.0 passed 93 tests. The candidate passed 716 tests per interpreter at 87.03–87.08% combined coverage. |
 
 Later plan items cover historical archives, local supplied documents,
 publications and datasets, owned-service monitoring, analytical exports,
@@ -98,6 +99,17 @@ two explicit input forms. Match the response type and returned ID before
 recording selected fields. Preserve partial issue dates. Avoid searches,
 related-resource requests, author records and membership traversal.
 
+## ADR 09 — Require exact owned-service scope before active approval
+
+Reserve `owned:DOMAIN` for a single active module. Match the exact host to
+`ROBINSHOOD_OWNED_DOMAIN` in both interfaces before network setup and in
+the adapter against the run context. `ModuleSpec.requires_config` lists
+nonsecret configuration separately from keys. Reuse the shared HTTPS client
+for one uncached HEAD and its bounded retries. Record the endpoint status,
+HSTS header presence and available peer dates without parsing a body or
+connecting separately. Leave DNS observations to existing modules. No
+scheduler, host expansion or automatic follow-up runs.
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -116,4 +128,5 @@ related-resource requests, author records and membership traversal.
 | Archive metadata | `tests/test_archive_metadata.py` covers capture time, reordered and legacy headers, exact hosts, duplicate observations, provider errors, input limits, redaction, cache replay and case verification. |
 | Local documents | `tests/test_documents.py` checks signatures, renames, size and index limits, symlinks, special files, input changes, output aliases, receipt verification, export typing and blocked HTTP setup. |
 | Crossref | `tests/test_crossref.py` checks routing and scope, identity and date validation, minimized fields, empty and failed responses, per-attempt contacts, cache replay and verified cases. |
+| Owned HTTPS | `tests/test_owned_service.py` and `tests/test_tui.py` cover host grammar, configuration, approval, refused sweeps, typed endpoints, blocked rotation, redirects, unread bodies, transient retries, certificate precision, error minimization, cache bypass, proxy redaction and verified receipts. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |

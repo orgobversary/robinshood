@@ -23,6 +23,14 @@ Crossref receives the supplied DOI or membership ID. A title or publisher
 name can contain personal information. Findings omit author lists, contacts,
 abstracts and links. The optional response cache can retain these fields.
 
+Owned-service monitoring contacts the configured HTTPS host directly or
+through the configured proxy. The host, selected path, status, timing and
+available certificate dates can identify a service. The monitor omits
+response bodies, cookie values, certificate names and redirect destinations.
+For all modules the runner and HTTP contact log retain the exception class
+and omit details of remote protocol and invalid URL errors that may contain
+untrusted header values.
+
 Document inspection omits the local path, member names and content from case
 records. A digest can still identify a known document or link repeated
 observations. The path may appear in shell history or process listings.

@@ -35,6 +35,7 @@ class ApiEntry:
     source_url: str
     category: str
     configured: bool  # live env/PATH check — not part of any determinism guarantee
+    requires_config: tuple[str, ...] = ()
 
 
 def _registrable_domain(netloc: str) -> str:
@@ -82,7 +83,10 @@ def build_api_index(registry: Registry, env: dict | None = None) -> list[ApiEntr
     for slug, specs in grouped.items():
         keys = tuple(sorted({k for s in specs for k in s.requires_key}))
         bins = tuple(sorted({b for s in specs for b in s.requires_bin}))
-        configured = all(environ.get(k) for k in keys) and all(shutil.which(b) for b in bins)
+        settings = {k for s in specs for k in s.requires_config}
+        configured = all(environ.get(k) for k in (*keys, *settings)) and all(
+            shutil.which(b) for b in bins
+        )
         entries.append(
             ApiEntry(
                 service=services[slug],
@@ -95,6 +99,7 @@ def build_api_index(registry: Registry, env: dict | None = None) -> list[ApiEntr
                 source_url=specs[0].source_url,
                 category=specs[0].category,
                 configured=configured,
+                requires_config=tuple(sorted(settings)),
             )
         )
     return sorted(entries, key=lambda e: e.slug)
@@ -206,6 +211,11 @@ def render_api_note(entry: ApiEntry, enrichment: dict | None = None) -> str:
         f"used_by_modules: [{', '.join(entry.used_by_modules)}]",
         f"requires_key: [{', '.join(entry.requires_key)}]",
         f"requires_bin: [{', '.join(entry.requires_bin)}]",
+        *(
+            [f"requires_config: [{', '.join(entry.requires_config)}]"]
+            if entry.requires_config
+            else []
+        ),
         f"passive: {'true' if entry.passive else 'false'}",
         f"configured: {'true' if entry.configured else 'false'}",
         "tags: [recon/api]",

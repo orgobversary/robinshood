@@ -13,7 +13,7 @@ from robinshood.core.egress import EgressLog
 from robinshood.core.shell import run_command
 
 INPUT_TYPES = frozenset(
-    {"domain", "ip", "email", "username", "url", "phone", "package", "crossref"}
+    {"domain", "ip", "email", "username", "url", "phone", "package", "crossref", "owned"}
 )
 OPTION_KINDS = frozenset({"bool", "int", "str", "choice", "choice_list"})
 
@@ -87,6 +87,8 @@ class ModuleSpec:
     # tight for a known-slow source. Applied by the *caller* when it builds the
     # client — modules never pass a timeout to ctx.http themselves.
     http_timeout: float | None = None
+    # Public settings that may appear in evidence, separate from credentials.
+    requires_config: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.consumes not in INPUT_TYPES:

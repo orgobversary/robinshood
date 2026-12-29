@@ -24,7 +24,9 @@ class SweepError(Exception):
 
 def missing_requirements(entry: RegisteredModule, env: dict) -> list[str]:
     """What this module needs but doesn't have — env vars first, then binaries."""
-    missing = [key for key in entry.spec.requires_key if not env.get(key)]
+    missing = [
+        key for key in (*entry.spec.requires_key, *entry.spec.requires_config) if not env.get(key)
+    ]
     missing += [binary for binary in entry.spec.requires_bin if shutil.which(binary) is None]
     return missing
 
@@ -44,6 +46,8 @@ def select_modules(
     resulting error is on the record when that's what you want.
     """
     target_type = detect_target_type(target)
+    if target_type == "owned":
+        raise SweepError("owned services require an explicit module run")
     if target_type in {"package", "crossref"}:
         raise SweepError(f"{target_type} metadata requires an explicit module run")
     if target_type is None:
