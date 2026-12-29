@@ -6,6 +6,8 @@ import re
 from collections.abc import Mapping
 from urllib.parse import quote, quote_plus, unquote, unquote_plus, urlsplit
 
+import httpx
+
 _SECRET_NAMES = {
     "apikey",
     "key",
@@ -22,6 +24,14 @@ _SECRET_NAMES = {
 _USERINFO = re.compile(r"(://)[^/\s?#]+@")
 _QUERY = re.compile(r"([?&])([^=&#\s]+)=([^&#\s]*)")
 _HEADER = re.compile(r"(?im)^([ \t]*[\w-]+[ \t]*:[ \t]*)([^\r\n]+)")
+
+
+def error_summary(exc: Exception) -> str:
+    """Protocol diagnostics can embed entire untrusted headers, even on refused redirects."""
+    kind = type(exc).__name__
+    if isinstance(exc, (httpx.RemoteProtocolError, httpx.InvalidURL)):
+        return f"{kind}: invalid HTTP response or URL"
+    return f"{kind}: {exc}"
 
 
 def sensitive_name(name: str) -> bool:

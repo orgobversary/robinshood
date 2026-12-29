@@ -11,7 +11,7 @@ from textual.widgets import Checkbox, DataTable, Footer, Input, OptionList, Rich
 from textual.widgets.option_list import Option
 
 from robinshood.core.case import Case
-from robinshood.core.detect import detect_target_type, validate_target
+from robinshood.core.detect import detect_target_type, validate_run_target
 from robinshood.core.execution import module_context
 from robinshood.core.pivot import suggest_next
 from robinshood.core.redaction import redact
@@ -109,7 +109,11 @@ class RobinshoodApp(App):
                 Option(Text(category.upper(), style="bold"), id=f"__cat_{category}", disabled=True)
             )
             for entry in visible:
-                needs = [*entry.spec.requires_key, *entry.spec.requires_bin]
+                needs = [
+                    *entry.spec.requires_key,
+                    *entry.spec.requires_config,
+                    *entry.spec.requires_bin,
+                ]
                 needs_badge = f"[requires {'/'.join(needs)}]" if needs else "[free]"
                 label = Text(
                     f"{entry.spec.name}  ({entry.spec.consumes} -> {', '.join(entry.spec.produces)})  "
@@ -143,7 +147,7 @@ class RobinshoodApp(App):
         log = self.query_one("#run-log", RichLog)
         entry = self.registry[module_name]
         try:
-            validate_target(target, entry.spec.consumes)
+            validate_run_target(target, entry.spec.consumes, os.environ)
         except ValueError as exc:
             log.write(str(exc))
             return

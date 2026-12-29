@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, replace
 
 import httpx
 
-from robinshood.core.redaction import redact
+from robinshood.core.redaction import error_summary, redact
 
 
 # Duplicated from core/types.py rather than imported, to avoid a circular
@@ -93,7 +93,7 @@ class EgressLoggingTransport(httpx.BaseTransport):
                     user_agent=self._user_agent,
                     tor_rotated=self._log.current_tor_rotated,
                     status="error",
-                    error=f"{type(exc).__name__}: {exc}",
+                    error=error_summary(exc),
                 )
             )
             raise

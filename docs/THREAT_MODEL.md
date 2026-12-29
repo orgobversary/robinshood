@@ -5,6 +5,10 @@ Its controls address accidental credential disclosure, unauthorized active
 execution within the interface, misattributed evidence, and interrupted writes.
 
 - Active modules require operator confirmation. Operators are responsible for authorization.
+- Owned-service monitoring also requires a matching host in trusted local
+  configuration. This limits accidental scope expansion. Ownership, DNS
+  resolution and proxy trust remain operator responsibilities. The client
+  keeps HTTPS verification enabled and refuses to follow redirects.
 - Credentials recognized by the redactor are removed from normal evidence and output.
   Arbitrary credentials embedded in provider data can escape pattern detection.
 - A configured proxy describes the HTTP transport setup. External programs can

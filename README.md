@@ -144,8 +144,10 @@ the explicit lookup, optional distribution metadata and error handling.
 
 The [Crossref adapter](docs/OPERATOR_GUIDE.md#crossref-research-and-publishing-records)
 reads one publication or publishing organization by identifier.
-Sweeps run available modules for supported target types. Package and
-Crossref lookups require explicit selection.
+Sweeps run available modules for supported target types. Package, Crossref
+and [owned HTTPS](docs/OPERATOR_GUIDE.md#owned-https-service) checks require
+explicit selection. The active service check also requires an exact host
+configured in `ROBINSHOOD_OWNED_DOMAIN`.
 
 ```bash
 robinshood sweep example.com
@@ -236,6 +238,7 @@ to case files.
 | `ipinfo_geo` | IP | geography, ASN | none |
 | `hackertarget_hostsearch` | IP | domain | none |
 | `httpx_probe` | domain | URL | `httpx` binary |
+| `owned_service` | owned | HTTPS status and available TLS validity dates | `ROBINSHOOD_OWNED_DOMAIN` and active confirmation |
 | `shodan_internetdb` | IP | port, CPE, vulnerability | none |
 | `numlookup_phone` | phone | carrier, line type, geography | `NUMLOOKUP_API_KEY` |
 | `ripestat_abuse` | IP | abuse contact | none |

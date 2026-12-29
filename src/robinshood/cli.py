@@ -17,7 +17,7 @@ from robinshood.core.api_library import (
 )
 from robinshood.core.case import Case, list_cases, slugify
 from robinshood.core.case_verifier import verify_case
-from robinshood.core.detect import validate_target
+from robinshood.core.detect import validate_run_target
 from robinshood.core.documents import DOCUMENT_MODULE, inspect_document
 from robinshood.core.execution import module_context
 from robinshood.core.export import (
@@ -109,7 +109,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     entry = registry[args.module]
     try:
-        validate_target(args.target, entry.spec.consumes)
+        validate_run_target(args.target, entry.spec.consumes, os.environ)
         module_options = parse_module_options(entry.spec, args.option)
         validate_module_options(entry.spec, module_options, entry.validate_options)
     except (ModuleOptionError, ValueError) as exc:
@@ -360,7 +360,11 @@ def cmd_list(args: argparse.Namespace) -> int:
     for category, entries in sorted(registry.by_category().items()):
         print(f"[{category}]")
         for entry in sorted(entries, key=lambda e: e.spec.name):
-            needs = [*entry.spec.requires_key, *entry.spec.requires_bin]
+            needs = [
+                *entry.spec.requires_key,
+                *entry.spec.requires_config,
+                *entry.spec.requires_bin,
+            ]
             note = f" (requires: {', '.join(needs)})" if needs else ""
             if entry.spec.options:
                 note += f" (options: {len(entry.spec.options)})"
@@ -814,7 +818,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument(
         "target",
         help="Target value (domain, IP, email, username, URL, phone, pkg:pypi/NAME[@VERSION], "
-        "doi:10.NNNN/SUFFIX, crossref:member/ID)",
+        "doi:10.NNNN/SUFFIX, crossref:member/ID, owned:DOMAIN)",
     )
     p_run.add_argument("--case", help="Case name to file this run under (default: the target)")
     p_run.add_argument("--json", action="store_true", help="Emit JSON instead of text")

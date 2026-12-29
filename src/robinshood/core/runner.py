@@ -5,7 +5,7 @@ from dataclasses import asdict, replace
 
 from robinshood.core.detect import validate_target
 from robinshood.core.options import effective_module_options, jsonable_options
-from robinshood.core.redaction import redact, redact_data, sensitive_name
+from robinshood.core.redaction import error_summary, redact, redact_data, sensitive_name
 from robinshood.core.registry import RegisteredModule
 from robinshood.core.types import Finding, ModuleResult, RunContext, utc_now
 
@@ -40,7 +40,7 @@ def run_module(entry: RegisteredModule, target: str, ctx: RunContext) -> ModuleR
             entry.validate_options(effective_options)
         findings = entry.run(target, module_ctx)
     except Exception as exc:  # noqa: BLE001 - module failures must never crash the runner
-        error = redact(f"{type(exc).__name__}: {exc}", secrets)
+        error = redact(error_summary(exc), secrets)
     duration_ms = (time.monotonic() - t0) * 1000
     finished_at = utc_now()
 
