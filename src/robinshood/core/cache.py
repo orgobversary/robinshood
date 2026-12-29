@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 
+from robinshood.core.http_body import BODY_LIMIT, read_limited
 from robinshood.core.redaction import sensitive_name
 
 # Only responses that are safe to replay. A POST is never cached, and a non-200
@@ -99,7 +100,8 @@ class CachingTransport(httpx.BaseTransport):
             return self._inner.handle_request(request)
 
         path = self._dir / f"v2-{cache_key(request)}.json"
-        cached = self._load(path)
+        limit = request.extensions.get(BODY_LIMIT)
+        cached = self._load(path, limit)
         if cached is not None:
             entry, age = cached
             self.stats.hits += 1
@@ -123,7 +125,7 @@ class CachingTransport(httpx.BaseTransport):
         ):
             return response
 
-        body = response.read()
+        body = response.read() if limit is None else read_limited(response, limit)
         self._store(path, response, body)
         # The body was consumed to store it, so hand back a fresh response
         # rather than one the caller can no longer read.
@@ -134,15 +136,29 @@ class CachingTransport(httpx.BaseTransport):
             request=request,
         )
 
-    def _load(self, path: Path) -> tuple[dict, float] | None:
+    def _load(self, path: Path, limit: int | None = None) -> tuple[dict, float] | None:
         try:
-            entry = json.loads(path.read_text(encoding="utf-8"))
+            if limit is None:
+                entry = json.loads(path.read_text(encoding="utf-8"))
+            else:
+                # Allow the base64 envelope and 64 KiB for headers and metadata.
+                budget = 4 * ((limit + 2) // 3) + 65536
+                with path.open("rb") as stream:
+                    data = stream.read(budget + 1)
+                if len(data) > budget:
+                    return None
+                entry = json.loads(data.decode("utf-8"))
             if entry["status"] not in CACHEABLE_STATUS:
                 return None
             if not isinstance(entry["headers"], list):
                 return None
-            httpx.Headers(entry["headers"])
-            base64.b64decode(entry["body"], validate=True)
+            headers = httpx.Headers(entry["headers"])
+            if limit is not None and "content-encoding" in headers:
+                # Stored bodies are already decoded. Never inflate a stale entry.
+                return None
+            body = base64.b64decode(entry["body"], validate=True)
+            if limit is not None and len(body) > limit:
+                return None
             age = time.time() - float(entry["stored_at"])
         except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
             return None

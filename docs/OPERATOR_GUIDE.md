@@ -8,8 +8,9 @@ subcommand help for the exact current options.
 
 Robinshood does not decide what to investigate. The operator supplies a target
 and either selects one module or requests a sweep. Target shape determines the
-input type (`domain`, `ip`, `email`, `username`, `url`, or `phone`), and only
-compatible modules are considered.
+input type (`domain`, `ip`, `email`, `username`, `url`, `phone`, or `package`).
+Only compatible modules are considered. Package lookups require explicit
+module selection and are excluded from sweeps.
 
 Each module declares:
 
@@ -77,6 +78,53 @@ automatically. Other record types may explicitly use `transport=tcp`,
 `transport=tls`, or `transport=https`. Robinshood disables personal `.digrc`
 defaults for this wrapper so the recorded option set maps to a predictable
 invocation.
+
+### Public PyPI metadata
+
+Run `robinshood options software_pypi` to inspect the installed module without
+contacting PyPI. It lists the boolean `include_files` control, off by default.
+An unknown module indicates that the installed version lacks this adapter.
+
+For a manual lookup, set `PROJECT` and `VERSION` to an authorized public
+project and its exact release spelling. This command sends the chosen
+identifier to PyPI, subject to the shared retry and cache rules. It prints
+a JSON summary and appends evidence to the configured case root.
+
+```bash
+robinshood run software_pypi "pkg:pypi/${PROJECT:?}@${VERSION:?}" \
+  --option include_files=true --json
+```
+
+Omit `@VERSION` for the release identified by the project response. The input
+is a limited Package URL form. Names are 1–128 ASCII letters, digits, dots,
+underscores or hyphens with alphanumeric ends. Names are lowercased and runs
+of separators become a single hyphen for the request. Versions are 1–64 ASCII
+characters beginning with a digit and ending with a letter or digit. Interior
+letters, digits, dots, underscores, hyphens, `!` and `+` are allowed. Use the
+literal prefix `pkg:pypi/`. Qualifiers, subpaths and percent escapes are
+unsupported. Bare names retain their existing interpretation.
+
+- `package_release` records a normalized release identifier. Its case payload
+  includes the returned name and version, distribution and project-link counts,
+  sorted unique declared dependency names and selected short license and
+  Python requirement fields. Dependency names include optional declarations.
+  No markers are evaluated and no dependencies are resolved or queried.
+- `include_files=true` adds `package_distribution` findings sorted by filename
+  and retained metadata. The case records the parent release, reported SHA-256
+  and byte size, plus the UTC upload time and yanked flag when provided.
+  Duplicate observations remain visible. No artifact is retrieved or verified.
+- HTTP 404 is an empty success. A valid release with no files still produces
+  a release finding. A rate limit after retries, a redirect, a mismatched
+  release, invalid metadata or a response outside the supported limits fails
+  the run with exit code `1`. Invalid input or controls return `2` before
+  client setup. No partial findings are returned on failure.
+
+The module requests uncompressed JSON and accepts up to 2 MiB, 512 file
+entries and 1,024 declared requirements. For large project responses, supply
+an exact version. The module sets a 15-second HTTP read timeout. A separate
+30-second body budget is checked as chunks arrive. A pending read can still
+last until its own timeout. The [offline lab](../labs/intelligence/README.md#construct-a-json-body-from-package-metadata)
+uses a synthetic fixture without making requests.
 
 ## Passive and active work
 

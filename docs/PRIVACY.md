@@ -13,6 +13,12 @@ The execution context bypasses the HTTP cache for username modules. For
 other eligible modules the opt-in cache can retain complete responses
 separately from the filtered case records.
 
+`software_pypi` sends only the selected project and optional version as query
+inputs. Use public identifiers. Private package names can reveal internal
+projects. Findings omit author details, descriptions, dependency URLs and
+project links. An eligible cached response can still contain these fields.
+Use `--no-cache` to avoid a local response copy on that run.
+
 Cases and opt-in cache entries live on disk. Restrict access to the case root,
 exports, and backups. Older case files and cache entries may contain historical
 credentials. Sensitive-field redaction is applied when cases are read by

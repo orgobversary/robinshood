@@ -8,6 +8,7 @@ import httpx
 
 from robinshood.core.cache import CacheStats, CachingTransport
 from robinshood.core.egress import EgressLog, EgressLoggingTransport
+from robinshood.core.http_body import BODY_LIMIT
 
 USER_AGENT = "robinshood/0.1 (+https://github.com/)"
 
@@ -102,8 +103,10 @@ class RetryTransport(httpx.BaseTransport):
             delay = self._delay(attempt, response)
             if spent + delay > self._max_total_delay:
                 return response
-            # The body must be drained before the connection can be reused.
-            response.read()
+            # Drain for connection reuse unless a bounded request must discard
+            # the intermediate body without buffering it.
+            if BODY_LIMIT not in request.extensions:
+                response.read()
             response.close()
             spent += delay
             self._sleep(delay)

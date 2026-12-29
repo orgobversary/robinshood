@@ -9,6 +9,14 @@ HTTP and subprocess boundaries handle network receipts and proxy configuration.
 An opt-in cache wraps the HTTP retry transport. Each executing module receives
 independent contact and cache state. Sweeps write results in module-name order.
 
+`software_pypi` uses the explicit `package` target type, the existing registry,
+typed options and shared HTTP client. The input prefix distinguishes package
+versions from email addresses. The adapter opts into a byte limit through a
+request extension. The retry transport discards intermediate bodies for such
+requests, and the cache bounds both newly stored bodies and replayed entries.
+The streaming reader checks length, encoding and elapsed time before parsing
+JSON. Other requests retain their existing transport behavior.
+
 The case store serializes writes using advisory locks. Before appending, it
 records existing file offsets in a durable journal. A subsequent locked access
 can roll back an interrupted append. Versioned evidence rows associate related

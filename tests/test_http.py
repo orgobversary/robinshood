@@ -9,6 +9,30 @@ from robinshood.core.http import (
     RetryTransport,
     build_client,
 )
+from robinshood.core.http_body import read_limited
+
+
+@pytest.mark.parametrize("length", ["bad", "-4", "3", "5"])
+def test_limited_reader_rejects_invalid_or_mismatched_length(length):
+    response = httpx.Response(200, headers={"Content-Length": length}, content=b"body")
+    with pytest.raises(ValueError, match="response length"):
+        read_limited(response, 8)
+    assert response.is_closed
+
+
+def test_limited_reader_accepts_exact_limit():
+    response = httpx.Response(200, content=b"body")
+    assert read_limited(response, 4) == b"body"
+    assert response.is_closed
+
+
+def test_limited_reader_stops_slow_responses(monkeypatch):
+    times = iter((0, 31))
+    monkeypatch.setattr("robinshood.core.http_body.monotonic", lambda: next(times))
+    response = httpx.Response(200, stream=httpx.ByteStream(b"slow"))
+    with pytest.raises(TimeoutError, match="response"):
+        read_limited(response, 8)
+    assert response.is_closed
 
 
 class _Recorder:
