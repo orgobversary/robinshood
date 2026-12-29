@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Classify DNS-over-HTTPS findings by answer record type, validate address
+  records, and preserve raw answers and TTLs in deterministic order.
 - Record DNS-over-HTTPS resolver errors and truncated responses as failed runs,
   while treating valid NXDOMAIN and NOERROR responses without answers as empty.
 - Redact credentials from network receipts, run results, and case reads.

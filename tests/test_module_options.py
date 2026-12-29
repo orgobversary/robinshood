@@ -111,7 +111,7 @@ def test_runner_applies_defaults_and_records_effective_options(tmp_path):
 
 def test_dns_doh_can_select_record_types(mock_ctx):
     ctx = mock_ctx(
-        {"type=CAA": {"Status": 0, "Answer": [{"data": '0 issue "letsencrypt.org"'}]}},
+        {"type=CAA": {"Status": 0, "Answer": [{"type": 257, "data": '0 issue "letsencrypt.org"'}]}},
     )
     ctx.options = {"record_types": ("CAA",)}
 
