@@ -10,8 +10,8 @@ changes. Repository history and verification evidence establish milestone status
 | ID | Scope | Dependency | Status and evidence |
 | --- | --- | --- | --- |
 | IE-01a | Distinguish DNS resolver failure from an empty answer | — | MERGED in [#18](https://github.com/orgobversary/robinshood/pull/18) at `d9e55b0878b59e2fc4e55021b2a5a703d32b3b02`. The five-version matrix passed before merge. |
-| IE-01b | Interpret DoH answers by record type and preserve observations | IE-01a | VERIFIED locally. The baseline passed 334 tests at 79.92% combined coverage. Twenty-two new cases reproduced the answer defects before the fix. The final patch passed 357 tests on each of Python 3.10–3.14 with 80.33% combined coverage and all 40 DoH branches covered. Lock, quality, packaging, and security gates passed. |
-| IE-02 | Classify provider errors and review the evidence emitted by the GitHub profile adapter | IE-01b | Planned. |
+| IE-01b | Interpret DoH answers by record type and preserve observations | IE-01a | MERGED in [#19](https://github.com/orgobversary/robinshood/pull/19) at `5dd26804e9ea05d1a89c1c3b079ab94a0f358000`. The baseline passed 334 tests. Twenty-two cases reproduced the answer defects before the fix. The final patch passed 357 tests per interpreter at 80.33% combined coverage with all 40 DoH branches covered. All 16 hosted check runs passed. |
+| IE-02 | Classify provider errors and review the evidence emitted by the GitHub profile adapter | IE-01b | VERIFIED locally. The baseline passed 357 tests at 80.33%. The initial provider fixtures produced 18 expected failures and three passes before the fix. The final patch passed 384 tests per interpreter at 80.93% combined coverage with all 26 adapter branches covered. Lock, quality, packaging and security gates passed. |
 | IE-03 | Document reproducible, fixture-only heredoc experiments | IE-02 | Planned. |
 | IE-04 | Validate evidence schema and preserve historical compatibility | IE-03 | Planned. |
 | IE-05 | Collect metadata for an explicitly selected public software package | IE-04 | Planned. |
@@ -36,6 +36,14 @@ plain single-segment TXT while preserving escaped and multi-segment presentation
 The adapter owns interpretation. The existing runner, redactor, case writer,
 and verifier retain ownership of evidence.
 
+## ADR 02 — Scope and minimize GitHub profile evidence
+
+Use the exact public users endpoint through the shared HTTP client with
+redirects disabled. Interpret provider-specific outcomes in the adapter so
+existing HTTP retry and case status policies still apply. Validate the returned
+login and profile URL. Keep the account type and bounded public metadata in the
+existing finding payload. Historical profile rows retain their original values.
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -44,4 +52,5 @@ and verifier retain ownership of evidence.
 | Typed options and supported records | `tests/test_module_options.py` covers a selected CAA query. `tests/test_dns_doh_answers.py` covers numeric answer codes, mixed records, and refusal of unsupported direct query options before HTTP. |
 | Malformed and unsupported records | Fixture cases cover invalid answer shape, missing and invalid types and data, optional metadata validation, family mismatch, scoped addresses, and unsupported-only answers. |
 | TXT, determinism and persistence | Fixture cases preserve plain, escaped, empty, Unicode and multi-segment TXT. Reversing two mixed responses yields the same findings and order in case evidence, with duplicate observations, TTLs, request provenance, redaction, and run linkage verified. |
+| GitHub profile | `tests/test_github_user_lookup.py` checks the exact endpoint and bounded shared retries. Fixtures cover a user, an organization, unknown types, missing and malformed fields, timeouts, truncated JSON, HTTP 404, rate-limited and ordinary 403, 429, 500 and a redirect. Case assertions check the retained fields and distinguish empty successes from failures. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |

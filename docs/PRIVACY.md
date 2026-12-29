@@ -4,6 +4,14 @@ Targets and relevant options may be sent to selected providers. Providers may
 retain requests and observe the connection's source address. Review the module's
 source and terms before running it against personal data.
 
+`github_user_lookup` sends one supplied login to GitHub, subject to shared
+retries. New findings retain the profile URL, login, account type and any
+validated public identifier, repository count and account creation time.
+Name, company, location, email, blog and biography are excluded from new
+findings. Older case files can still contain previously recorded profile data.
+The opt-in HTTP cache can retain complete eligible responses separately from
+the filtered case records. Leave caching disabled to avoid that copy.
+
 Cases and opt-in cache entries live on disk. Restrict access to the case root,
 exports, and backups. Older case files and cache entries may contain historical
 credentials. Sensitive-field redaction is applied when cases are read by

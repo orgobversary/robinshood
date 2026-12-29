@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Validate exact GitHub profile lookups, distinguish rate limits from missing
+  profiles, and minimize public account metadata retained in evidence.
 - Classify DNS-over-HTTPS findings by answer record type, validate address
   records, and preserve raw answers and TTLs in deterministic order.
 - Record DNS-over-HTTPS resolver errors and truncated responses as failed runs,

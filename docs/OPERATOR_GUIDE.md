@@ -106,6 +106,14 @@ no findings for that record type. SERVFAIL, other DNS error statuses, and
 unusable responses such as a truncated reply fail the run. A DNS status error
 records the numeric status and requested record type in the evidence.
 
+For `github_user_lookup`, the module queries the supplied login once, subject to
+shared retries. HTTP 404 is a successful empty result. HTTP 429 and HTTP 403
+with an explicit rate-limit signal are recorded as rate-limit failures. Other
+HTTP errors, redirects and unusable profile data fail the run. A usable result
+includes the exact profile URL and the public account type reported by GitHub.
+`User` and `Organization` identify the known account types. A missing type is
+`Unknown`, and an unfamiliar type is retained as a provider label.
+
 A sweep runs compatible modules concurrently. Unavailable modules are skipped by
 default so missing binaries or keys do not bury real observations in predictable
 failures. Use `--include-unavailable` when the failure record itself is useful.
