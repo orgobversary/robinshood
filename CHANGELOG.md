@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Validate Wayback captures over HTTPS and record UTC capture times and
+  provider digests in deterministically ordered archive evidence.
 - Add `software_pypi` for explicitly selected public project and release
   metadata, including optional file details without artifact downloads.
 - Validate schema 1.0 run receipts in `verify-case`, including UTC timestamps,
