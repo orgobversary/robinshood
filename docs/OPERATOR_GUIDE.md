@@ -248,6 +248,12 @@ mismatches between recorded and observed finding counts. Legacy rows with
 neither a schema version nor a run ID are reported separately and skipped during
 correlation. A schema-1.0 row without a valid run ID is an issue.
 
+For [schema 1.0 receipts](EVIDENCE_SCHEMA.md), the verifier also reports missing
+writer fields, invalid UTC timestamps or durations, and contradictions between
+status, error and cache fields. Unknown extra fields are allowed. A previously
+accepted incomplete receipt can now produce exit code `1`. Preserve the original
+and review the reported lines before relying on the case.
+
 The verifier uses a read-only shared lock when the case already has a lock file.
 A pending recovery journal or retention marker is reported and the scan stops
 before inspecting potentially incomplete rows. Verification leaves both markers

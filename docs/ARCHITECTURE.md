@@ -13,3 +13,8 @@ The case store serializes writes using advisory locks. Before appending, it
 records existing file offsets in a durable journal. A subsequent locked access
 can roll back an interrupted append. Versioned evidence rows associate related
 JSONL records by run ID. The CLI reads case data for export.
+
+The read-only verifier inspects [versioned run receipts](EVIDENCE_SCHEMA.md)
+without constructing a recovery-capable case. It checks the persisted schema
+independently of current module definitions and correlates finding and contact
+IDs. It stops on pending recovery or retention markers.

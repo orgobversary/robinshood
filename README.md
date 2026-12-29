@@ -201,6 +201,9 @@ cases/<slug>/
 
 Set `ROBINSHOOD_CASES_DIR` or use `--cases-dir` to keep investigation data in a
 separate location. Case contents are ignored by Git.
+Use `robinshood verify-case example-com` to inspect an existing case without
+recovery. See [the evidence contract](docs/EVIDENCE_SCHEMA.md) for receipt
+fields, compatibility and exit codes.
 
 ## Modules
 
