@@ -220,8 +220,8 @@ to case files.
 | Module | Input | Output | Requirement |
 |---|---|---|---|
 | `gau` | domain | archived URL | `gau` binary |
-| `wayback_available` | URL | archived URL | none |
-| `wayback_cdx` | domain | archived URL | none |
+| `wayback_available` | URL | archived URL and capture metadata | none |
+| `wayback_cdx` | domain | archived URLs, capture times and provider digests | none |
 | `hibp_breach_check` | email | breach status | `HIBP_API_KEY` |
 | `crtsh_subdomains` | domain | domain | none |
 | `photon` | domain | email, URL | `photon` binary |

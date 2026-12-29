@@ -126,6 +126,27 @@ an exact version. The module sets a 15-second HTTP read timeout. A separate
 last until its own timeout. The [offline lab](../labs/intelligence/README.md#construct-a-json-body-from-package-metadata)
 uses a synthetic fixture without making requests.
 
+### Wayback capture metadata
+
+`robinshood options wayback_cdx` lists the row limit and collapse controls
+offline. An unknown module indicates an incompatible installation.
+
+`wayback_cdx` requests up to 50 records for the supplied domain by default.
+The provider collapses by digest unless you select a different `collapse`
+value. Use `none` to request repeated observations. The maximum is 10,000
+rows and 8 MiB. The module sorts returned rows by capture time, URL, recorded
+HTTP status, MIME type and digest. A dash or missing digest cannot establish
+content equality. Digests are provider claims. No archived file is fetched.
+
+`wayback_available` checks a single public URL of up to 4,096 characters
+and accepts at most 64 KiB. Keep credentials and private query strings out
+of inputs. Both modules use HTTPS without redirects, keep `archived_url`
+findings and add `raw.captured_at` for complete timestamps. A year-only
+closest observation retains its original precision. A valid empty reply
+returns no findings. A malformed row, off-host original, excess data or
+provider failure fails the run without partial findings. An eligible cache
+entry can contain the complete upstream response.
+
 ## Passive and active work
 
 Most modules query third-party datasets. A module with `passive=False` may send
