@@ -147,6 +147,33 @@ returns no findings. A malformed row, off-host original, excess data or
 provider failure fails the run without partial findings. An eligible cache
 entry can contain the complete upstream response.
 
+## Local document inspection
+
+Run this example from the repository root. It reads the tracked README as
+a sample, prints a JSON summary and appends a local receipt and finding to
+the `document-demo` case. A failed read or malformed recognized header
+returns `1` with a failure receipt. Use a private case root for real files.
+
+```bash
+robinshood inspect-document README.md --case document-demo --json
+```
+
+Supply one authorized regular file up to 16 MiB via its physical path.
+Symlinks in any path component and special files are rejected. Use an exact
+case slug. Invalid slugs or an input inside or aliasing the case output return
+`2`. No networking, proxy, Tor, cache or external utility is involved.
+
+- The target is `sha256:` plus the digest, or `document:unreadable` when the
+  bytes were unavailable. The finding records byte length and format hints.
+- Text means UTF-8 without NUL bytes. Lines count LF separators and a final
+  unterminated line. Empty and binary files have separate classifications.
+- PDF indicators report the header version and end marker. Neither establishes
+  document validity. The command does not parse pages, scripts or embedded data.
+- ZIP inspection limits index reads to 1 MiB and accepts at most 1,024 entries.
+  Counts and declared sizes come from the central directory. Office indicators
+  identify a single recognized package family and the presence of property or
+  VBA parts. Members are never opened. No publication date or author is inferred.
+
 ## Passive and active work
 
 Most modules query third-party datasets. A module with `passive=False` may send

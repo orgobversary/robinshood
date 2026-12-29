@@ -15,7 +15,8 @@ changes. Repository history and verification evidence establish milestone status
 | IE-03 | Document reproducible, fixture-only heredoc experiments | IE-02 | MERGED in [#21](https://github.com/orgobversary/robinshood/pull/21) at `6f853b85ceab40147be584aa67f2cce2b8ab63d9`. The baseline passed 384 tests. Nine initial cases failed without the guide. The final patch passed 395 tests per interpreter at 80.93% combined coverage. Both optional examples, rootless Podman, the installed-wheel smoke and all 16 hosted runs passed. |
 | IE-04 | Validate evidence schema and preserve historical compatibility | IE-03 | MERGED in [#22](https://github.com/orgobversary/robinshood/pull/22) at `c835df845ca60518c148bfa2627d92c52c8d0c4a`. The baseline passed 395 tests. The initial fixtures reproduced 41 failures. The final patch passed 441 tests per interpreter at 81.76% combined coverage with all 86 verifier branches covered. All 16 hosted runs passed. |
 | IE-05 | Collect metadata for an explicitly selected public software package | IE-04 | MERGED in [#23](https://github.com/orgobversary/robinshood/pull/23) at `e9ba80c0b2008a83cfb7f280d866747976185423`. The baseline passed 441 tests at 81.76%. The initial 54 cases failed before the module existed. The candidate passed 519 tests per interpreter at 83.28% combined coverage, including all 52 adapter and 16 bounded-reader branches. The standard gates, rootless Podman suite and installed-wheel smoke passed. All 16 pre-merge checks passed. |
-| IE-06 | Validate and preserve Wayback capture metadata | IE-05 | VERIFIED locally. The baseline passed 519 tests. The first archive fixtures exposed 34 failures. All 50 branches in the changed archive code ran. The candidate passed 577 tests per interpreter at 84.21% combined coverage. |
+| IE-06 | Validate and preserve Wayback capture metadata | IE-05 | MERGED in [#24](https://github.com/orgobversary/robinshood/pull/24) at `356d42c98290eeea5560c404bd5002ede2e0b3f9`. The baseline passed 519 tests. The first archive fixtures exposed 34 failures. All 50 branches in the changed archive code ran. The candidate passed 577 tests per interpreter at 84.21% combined coverage. All 16 pre-merge checks passed. |
+| IE-07 | Fingerprint one explicitly supplied local document offline | IE-06 | VERIFIED locally. The baseline passed 577 tests. All 21 initial cases failed without the command. The rootless offline suite and installed-wheel smoke passed. The candidate passed 602 tests per interpreter at 85.56–85.61% combined coverage. |
 
 Later plan items cover historical archives, local supplied documents,
 publications and datasets, owned-service monitoring, analytical exports,
@@ -80,6 +81,14 @@ original timestamps and add `captured_at` for complete UTC timestamps. Never
 assign a precise time to a year-only observation. Keep the existing finding
 type and typed collection controls. These requests retrieve metadata only.
 
+## ADR 07 — Keep local paths out of network and case targets
+
+Use a dedicated `inspect-document` command outside registry discovery and
+sweeps. Reuse `ModuleResult`, `Finding` and `Case.record_result` with a digest
+as the target. Read one bounded regular file, inspect signatures and ZIP
+directory metadata without opening members, and keep free text, names and
+paths out of results. This needs no document parser or HTTP context.
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -96,4 +105,5 @@ type and typed collection controls. These requests retrieve metadata only.
 | Bounded HTTP bodies | `tests/test_http.py` and `tests/test_cache.py` check lengths, time, stale encodings and oversized cache entries. PyPI stream fixtures check retry disposal, encoding refusal and limits before storage. The wheel smoke checks option discovery. |
 | Minimum HTTP client | An isolated Python 3.10 core wheel install with HTTPX 0.27.0 and no Textual passed all 106 package, HTTP and cache tests outside the checkout. |
 | Archive metadata | `tests/test_archive_metadata.py` covers capture time, reordered and legacy headers, exact hosts, duplicate observations, provider errors, input limits, redaction, cache replay and case verification. |
+| Local documents | `tests/test_documents.py` checks signatures, renames, size and index limits, symlinks, special files, input changes, output aliases, receipt verification, export typing and blocked HTTP setup. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |

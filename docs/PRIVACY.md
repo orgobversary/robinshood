@@ -19,6 +19,11 @@ projects. Findings omit author details, descriptions, dependency URLs and
 project links. An eligible cached response can still contain these fields.
 Use `--no-cache` to avoid a local response copy on that run.
 
+Document inspection omits the local path, member names and content from case
+records. A digest can still identify a known document or link repeated
+observations. The path may appear in shell history or process listings.
+Choose a case slug without personal information.
+
 Cases and opt-in cache entries live on disk. Restrict access to the case root,
 exports, and backups. Older case files and cache entries may contain historical
 credentials. Sensitive-field redaction is applied when cases are read by

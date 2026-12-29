@@ -18,6 +18,7 @@ from robinshood.core.api_library import (
 from robinshood.core.case import Case, list_cases, slugify
 from robinshood.core.case_verifier import verify_case
 from robinshood.core.detect import validate_target
+from robinshood.core.documents import DOCUMENT_MODULE, inspect_document
 from robinshood.core.execution import module_context
 from robinshood.core.export import (
     ExportError,
@@ -52,7 +53,9 @@ def _cases_root(args_cases_dir: str | None) -> Path:
 
 
 def _module_info(registry: Registry) -> dict[str, tuple[str, bool]]:
-    return {e.spec.name: (e.spec.category, e.spec.passive) for e in registry}
+    info = {e.spec.name: (e.spec.category, e.spec.passive) for e in registry}
+    info[DOCUMENT_MODULE] = ("document", True)
+    return info
 
 
 def _proxy(args: argparse.Namespace) -> str | None:
@@ -612,6 +615,48 @@ def cmd_note(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_inspect_document(args: argparse.Namespace) -> int:
+    if args.case != slugify(args.case):
+        raise ValueError("provide a case slug")
+    root = _cases_root(args.cases_dir)
+    destination = root / args.case
+    if Path(os.path.abspath(args.path)).is_relative_to(os.path.abspath(destination)):
+        raise ValueError("document must be outside its destination case")
+    case = Case.open(root, args.case, explicit=True)
+    try:
+        source = args.path.lstat()
+    except OSError:
+        # Inspection records a path-free failure for unreadable inputs.
+        source = None
+    if source:
+        for output in (case.evidence_path, case.findings_path):
+            if output.exists() and os.path.samestat(output.stat(), source):
+                raise ValueError("document aliases a destination case file")
+    result = inspect_document(args.path)
+    case.record_result(result)
+    metadata = result.findings[0].raw if result.findings else None
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "module": result.module,
+                    "run_id": result.run_id,
+                    "target": result.target,
+                    "ok": result.ok,
+                    "error": result.error,
+                    "metadata": metadata,
+                },
+                sort_keys=True,
+            )
+        )
+    elif metadata:
+        for key, value in sorted(metadata.items()):
+            print(f"{key}: {value}")
+    else:
+        print(f"inspection failed: {result.error}", file=sys.stderr)
+    return 0 if result.ok else 1
+
+
 def cmd_verify_case(args: argparse.Namespace) -> int:
     issues, legacy = verify_case(_cases_root(args.cases_dir), args.case)
     for location in legacy:
@@ -890,6 +935,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tui = sub.add_parser("tui", help="Launch the optional terminal interface")
     p_tui.set_defaults(func=cmd_tui)
+
+    p_document = sub.add_parser("inspect-document", help="Record one local file's metadata offline")
+    p_document.add_argument("path", type=Path, help="Explicit regular file, up to 16 MiB")
+    p_document.add_argument("--case", required=True, help="Case slug for the local observation")
+    p_document.add_argument("--json", action="store_true", help="Emit the receipt summary as JSON")
+    p_document.set_defaults(func=cmd_inspect_document)
 
     p_verify = sub.add_parser("verify-case", help="Check case records without recovering them")
     p_verify.add_argument("case", help="Exact case directory slug")
