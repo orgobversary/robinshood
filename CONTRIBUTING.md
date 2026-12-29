@@ -45,6 +45,15 @@ uv export --locked --no-default-groups --extra dev --no-emit-project --output-fi
 uv run --locked pip-audit --strict --require-hashes -r "$audit_input"
 ```
 
+## Offline experiments
+
+Use the [intelligence lab](labs/intelligence/README.md) for short experiments
+with synthetic data. Run `uv run --locked --offline --no-sync pytest -q
+tests/test_intelligence_lab.py` after changing a block. This runs the required
+examples with disposable inputs, exercises invalid fixtures and checks Bash
+syntax for the optional Graphviz and temporary uv examples. Verify those two
+separately with the prerequisites documented in the guide.
+
 ## Maintaining the lock
 
 Use `uv lock` after an intentional manifest edit. Use `uv lock --check` and

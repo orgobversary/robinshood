@@ -9,6 +9,8 @@ WORKDIR /work
 COPY --chown=validator:validator pyproject.toml uv.lock .python-version .uv-version README.md LICENSE ./
 COPY --chown=validator:validator src/ src/
 COPY --chown=validator:validator tests/ tests/
+COPY --chown=validator:validator MANIFEST.in ./
+COPY --chown=validator:validator labs/intelligence/README.md labs/intelligence/
 COPY --chown=validator:validator scripts/install-cli-tools.sh scripts/install-cli-tools.sh
 COPY --chown=validator:validator scripts/container-wheel-smoke.sh scripts/container-wheel-smoke.sh
 USER 10001:10001

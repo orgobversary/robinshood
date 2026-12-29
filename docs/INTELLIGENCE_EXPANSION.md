@@ -11,8 +11,8 @@ changes. Repository history and verification evidence establish milestone status
 | --- | --- | --- | --- |
 | IE-01a | Distinguish DNS resolver failure from an empty answer | — | MERGED in [#18](https://github.com/orgobversary/robinshood/pull/18) at `d9e55b0878b59e2fc4e55021b2a5a703d32b3b02`. The five-version matrix passed before merge. |
 | IE-01b | Interpret DoH answers by record type and preserve observations | IE-01a | MERGED in [#19](https://github.com/orgobversary/robinshood/pull/19) at `5dd26804e9ea05d1a89c1c3b079ab94a0f358000`. The baseline passed 334 tests. Twenty-two cases reproduced the answer defects before the fix. The final patch passed 357 tests per interpreter at 80.33% combined coverage with all 40 DoH branches covered. All 16 hosted check runs passed. |
-| IE-02 | Classify provider errors and review the evidence emitted by the GitHub profile adapter | IE-01b | VERIFIED locally. The baseline passed 357 tests at 80.33%. The initial provider fixtures produced 18 expected failures and three passes before the fix. The final patch passed 384 tests per interpreter at 80.93% combined coverage with all 26 adapter branches covered. Lock, quality, packaging and security gates passed. |
-| IE-03 | Document reproducible, fixture-only heredoc experiments | IE-02 | Planned. |
+| IE-02 | Classify provider errors and review the evidence emitted by the GitHub profile adapter | IE-01b | MERGED in [#20](https://github.com/orgobversary/robinshood/pull/20) at `91b7b79fbf72c1220e04e60203219bd955e4af17`. The baseline passed 357 tests at 80.33%. The initial provider fixtures produced 18 expected failures and three passes before the fix. The final patch passed 384 tests per interpreter at 80.93% combined coverage with all 26 adapter branches covered. All 16 hosted check runs passed. |
+| IE-03 | Document reproducible, fixture-only heredoc experiments | IE-02 | VERIFIED locally. The baseline passed 384 tests. Nine initial cases failed without the guide. The final patch passed 395 tests per interpreter at 80.93% combined coverage. Both optional examples, the standard gates, the offline rootless Podman suite and the installed-wheel smoke passed. |
 | IE-04 | Validate evidence schema and preserve historical compatibility | IE-03 | Planned. |
 | IE-05 | Collect metadata for an explicitly selected public software package | IE-04 | Planned. |
 
@@ -44,6 +44,14 @@ existing HTTP retry and case status policies still apply. Validate the returned
 login and profile URL. Keep the account type and bounded public metadata in the
 existing finding payload. Historical profile rows retain their original values.
 
+## ADR 03 — Keep the laboratory in documentation
+
+Use [one guide](../labs/intelligence/README.md) with inline synthetic inputs.
+The offline tests execute only named examples from this repository in temporary
+directories. Optional tools are checked separately. Include the guide in the
+source distribution and validation image so their copies of the tests have
+the same input. Keep the wheel and application free of a shell-script runner.
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -53,4 +61,5 @@ existing finding payload. Historical profile rows retain their original values.
 | Malformed and unsupported records | Fixture cases cover invalid answer shape, missing and invalid types and data, optional metadata validation, family mismatch, scoped addresses, and unsupported-only answers. |
 | TXT, determinism and persistence | Fixture cases preserve plain, escaped, empty, Unicode and multi-segment TXT. Reversing two mixed responses yields the same findings and order in case evidence, with duplicate observations, TTLs, request provenance, redaction, and run linkage verified. |
 | GitHub profile | `tests/test_github_user_lookup.py` checks the exact endpoint and bounded shared retries. Fixtures cover a user, an organization, unknown types, missing and malformed fields, timeouts, truncated JSON, HTTP 404, rate-limited and ordinary 403, 429, 500 and a redirect. Case assertions check the retained fields and distinguish empty successes from failures. |
+| Lab examples | `tests/test_intelligence_lab.py` extracts six required examples, checks deterministic output and cleanup, rejects missing or oversized inputs and syntax-checks the two optional blocks. Manual offline checks cover actual SVG generation and cached uv isolation. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a tested offline laboratory for inspecting module declarations, local
+  evidence, documents and package metadata using synthetic examples.
 - Validate exact GitHub profile lookups, distinguish rate limits from missing
   profiles, and minimize public account metadata retained in evidence.
 - Classify DNS-over-HTTPS findings by answer record type, validate address
