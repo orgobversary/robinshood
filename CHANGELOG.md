@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `crossref_metadata` for an explicit publication DOI or publisher
+  member ID, with partial date precision and limited evidence fields.
 - Add offline `inspect-document` for one authorized file. Record SHA-256,
   size and bounded format indicators without storing the local path.
 - Validate Wayback captures over HTTPS and record UTC capture times and

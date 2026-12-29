@@ -813,7 +813,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("module", help="Module name (see `robinshood list`)")
     p_run.add_argument(
         "target",
-        help="Target value (domain, IP, email, username, URL, phone, pkg:pypi/NAME[@VERSION])",
+        help="Target value (domain, IP, email, username, URL, phone, pkg:pypi/NAME[@VERSION], "
+        "doi:10.NNNN/SUFFIX, crossref:member/ID)",
     )
     p_run.add_argument("--case", help="Case name to file this run under (default: the target)")
     p_run.add_argument("--json", action="store_true", help="Emit JSON instead of text")
