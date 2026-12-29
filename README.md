@@ -247,11 +247,14 @@ src/robinshood/core/      shared execution and evidence logic
 src/robinshood/modules/   auto-discovered lookup modules
 src/robinshood/tui/       optional Textual interface
 tests/                    offline test suite
+labs/intelligence/        fixture-only heredoc experiments
 docs/OPERATOR_GUIDE.md    behavior, safety, and extension guide
 ```
 
 Read [docs/OPERATOR_GUIDE.md](docs/OPERATOR_GUIDE.md) for operational details and
 [AGENTS.md](AGENTS.md) for development invariants and the module contract.
+The [offline laboratory](labs/intelligence/README.md) walks through case
+verification, local metadata and reporting with synthetic data.
 
 ## License
 

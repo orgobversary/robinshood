@@ -1,5 +1,6 @@
 *
 !Containerfile
+!MANIFEST.in
 !pyproject.toml
 !uv.lock
 !.python-version
@@ -10,6 +11,11 @@
 !src/**
 !tests/
 !tests/**
+!labs/
+labs/*
+!labs/intelligence/
+labs/intelligence/*
+!labs/intelligence/README.md
 !scripts/
 !scripts/install-cli-tools.sh
 !scripts/container-wheel-smoke.sh

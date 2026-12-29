@@ -14,7 +14,9 @@ checked against `.uv-version`. Both manifests were checked against their
 upstream registries. Updating either digest requires a reviewed rebuild.
 Other architectures require separately verified digests.
 
-The build reads the allowlisted source, tests, metadata, lock and two scripts.
+The build reads the allowlisted source, tests, metadata, lock, two scripts
+and the [offline lab guide](../labs/intelligence/README.md) used by the tests.
+Only that Markdown file is copied from the lab directory.
 `.containerignore` excludes other top-level paths, generated Python metadata,
 common credential files and cases. `COPY` separately restricts image inputs.
 Do not place credentials, evidence, API keys or unrelated local data in the
