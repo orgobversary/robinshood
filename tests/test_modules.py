@@ -28,7 +28,7 @@ def test_dns_doh_parses_answers(mock_ctx):
 def test_dns_doh_strips_txt_quotes(mock_ctx):
     ctx = mock_ctx(
         {
-            "type=TXT": {"Status": 0, "Answer": [{"data": '"v=spf1 -all"'}]},
+            "type=TXT": {"Status": 0, "Answer": [{"type": 16, "data": '"v=spf1 -all"'}]},
             "dns.google/resolve": {"Status": 0},
         }
     )

@@ -44,9 +44,24 @@ another module's controls:
 robinshood sweep example.com --option wayback_cdx.limit=200
 ```
 
-### Direct DNS and AXFR
+### DNS-over-HTTPS
 
 `dns_doh` queries a public DNS-over-HTTPS resolver and can select record types.
+Findings use the type of each answer. For example, an A query can record a
+CNAME target as a `domain` finding and an A record as an `ip` finding.
+The source URL identifies the original query. The stored raw answer includes
+the record owner, numeric type, TTL, and original data when supplied, subject
+to normal evidence redaction.
+
+Findings follow the requested query order, with each response sorted by owner,
+record code, record data, and TTL. Repeated observations are retained. A single
+quoted TXT segment without escapes is unquoted for display. Escaped or
+multi-segment TXT answers retain their presentation. Unknown record types are
+omitted when supported answers are present. An unsupported-only or malformed
+answer section fails the run.
+
+### Direct DNS and AXFR
+
 `dig_dns` invokes the local BIND `dig` binary for direct server queries:
 
 ```bash

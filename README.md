@@ -216,7 +216,7 @@ to case files.
 | `hibp_breach_check` | email | breach status | `HIBP_API_KEY` |
 | `crtsh_subdomains` | domain | domain | none |
 | `photon` | domain | email, URL | `photon` binary |
-| `dns_doh` | domain | IP, MX, NS, TXT | none |
+| `dns_doh` | domain | IP (A/AAAA), CNAME target, CAA, MX, NS, SOA, SRV, TXT | none |
 | `dig_dns` | domain | DNS records and zone data | `dig` binary; active confirmation |
 | `ipinfo_geo` | IP | geography, ASN | none |
 | `hackertarget_hostsearch` | IP | domain | none |
