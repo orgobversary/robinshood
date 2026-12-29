@@ -10,6 +10,7 @@ core/bin/robinshood --version
 core/bin/robinshood --help
 core/bin/robinshood list
 core/bin/robinshood options dns_doh
+core/bin/robinshood options software_pypi
 if core/bin/robinshood tui > tui-error 2>&1; then
   echo 'Expected core-only install to require the TUI extra' >&2
   exit 1

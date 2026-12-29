@@ -44,6 +44,8 @@ def select_modules(
     resulting error is on the record when that's what you want.
     """
     target_type = detect_target_type(target)
+    if target_type == "package":
+        raise SweepError("package metadata requires an explicit module run")
     if target_type is None:
         raise SweepError(
             f"could not tell what kind of target {target!r} is — "

@@ -14,3 +14,8 @@ execution within the interface, misattributed evidence, and interrupted writes.
   directory, and filesystem support for advisory locks and durable renames.
   Filesystem owners can still alter records. Use independently controlled storage
   and verification where forensic chain of custody is required.
+- Package metadata is untrusted. The PyPI adapter accepts a bounded identifier
+  and a fixed HTTPS origin, refuses redirects and limits response and record
+  sizes. It treats provider digests as claims. It never opens a distribution
+  filename, executes package code, or follows embedded project or dependency
+  links.

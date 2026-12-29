@@ -12,7 +12,7 @@ from robinshood.core.cache import CacheStats
 from robinshood.core.egress import EgressLog
 from robinshood.core.shell import run_command
 
-INPUT_TYPES = frozenset({"domain", "ip", "email", "username", "url", "phone"})
+INPUT_TYPES = frozenset({"domain", "ip", "email", "username", "url", "phone", "package"})
 OPTION_KINDS = frozenset({"bool", "int", "str", "choice", "choice_list"})
 
 

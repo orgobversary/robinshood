@@ -9,17 +9,31 @@ _DOMAIN_RE = re.compile(
     r"(\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
 )
 _USERNAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,39}$")
+# An explicit PyPI identifier keeps bare names out of package collection.
+_PYPI_RE = re.compile(
+    r"pkg:pypi/([A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?)"
+    r"(?:@([0-9](?:[A-Za-z0-9._!+-]{0,62}[A-Za-z0-9])?))?"
+)
 # E.164-ish: optional leading +, 8-15 digits total (ITU E.164's actual max),
 # never bare enough to collide with a plausible domain or username.
 _PHONE_RE = re.compile(r"^\+?[1-9]\d{7,14}$")
 
 
+def parse_pypi_target(value: str) -> tuple[str, str | None]:
+    """Parse a bounded subset of Package URLs without qualifiers or subpaths."""
+    match = _PYPI_RE.fullmatch(value)
+    if not match:
+        raise ValueError("expected a package target pkg:pypi/NAME or pkg:pypi/NAME@VERSION")
+    return re.sub(r"[-_.]+", "-", match[1]).lower(), match[2]
+
+
 def detect_target_type(value: str) -> str | None:
-    """Best-effort guess of an input's type, used only to filter the module
-    list in the TUI — never trusted for validation inside a module."""
+    """Classify for selection and display. Each module still validates its input."""
     value = value.strip()
     if not value:
         return None
+    if value[:4].lower() == "pkg:":
+        return "package" if _PYPI_RE.fullmatch(value) else None
     if value.startswith(("http://", "https://")):
         return "url"
     if "@" in value and _EMAIL_RE.match(value):
@@ -44,6 +58,13 @@ def detect_target_type(value: str) -> str | None:
 def validate_target(value: str, expected: str) -> None:
     """Validate against the selected module, including ambiguous numeric usernames."""
     from urllib.parse import urlsplit
+
+    if expected == "package":
+        parse_pypi_target(value)
+        return
+    if value[:4].lower() == "pkg:":
+        # A versioned package identifier can otherwise look like an email.
+        raise ValueError(f"expected a valid {expected} target")
 
     patterns = {
         "email": _EMAIL_RE,

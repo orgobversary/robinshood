@@ -133,7 +133,13 @@ robinshood run crtsh_subdomains example.com
 robinshood run rdap_ip 8.8.8.8 --case client-acme --json
 ```
 
-Run every available module that accepts a target type:
+For public PyPI metadata, inspect `robinshood options software_pypi` offline.
+Select a project with `pkg:pypi/NAME` or a release with `pkg:pypi/NAME@VERSION`.
+The [operator guide](docs/OPERATOR_GUIDE.md#public-pypi-metadata) describes
+the explicit lookup, optional distribution metadata and error handling.
+
+Sweeps run available modules for supported target types. Package lookups
+require explicit selection.
 
 ```bash
 robinshood sweep example.com
@@ -228,6 +234,7 @@ to case files.
 | `numlookup_phone` | phone | carrier, line type, geography | `NUMLOOKUP_API_KEY` |
 | `ripestat_abuse` | IP | abuse contact | none |
 | `ripestat_routing` | IP | ASN, prefix | none |
+| `software_pypi` | package | release and optional distribution metadata | none |
 | `amass` | domain | domain | `amass` binary |
 | `subfinder` | domain | domain | `subfinder` binary |
 | `alienvault_otx` | domain | threat pulse | none |

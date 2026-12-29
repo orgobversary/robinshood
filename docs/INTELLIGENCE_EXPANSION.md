@@ -13,8 +13,8 @@ changes. Repository history and verification evidence establish milestone status
 | IE-01b | Interpret DoH answers by record type and preserve observations | IE-01a | MERGED in [#19](https://github.com/orgobversary/robinshood/pull/19) at `5dd26804e9ea05d1a89c1c3b079ab94a0f358000`. The baseline passed 334 tests. Twenty-two cases reproduced the answer defects before the fix. The final patch passed 357 tests per interpreter at 80.33% combined coverage with all 40 DoH branches covered. All 16 hosted check runs passed. |
 | IE-02 | Classify provider errors and review the evidence emitted by the GitHub profile adapter | IE-01b | MERGED in [#20](https://github.com/orgobversary/robinshood/pull/20) at `91b7b79fbf72c1220e04e60203219bd955e4af17`. The baseline passed 357 tests at 80.33%. The initial provider fixtures produced 18 expected failures and three passes before the fix. The final patch passed 384 tests per interpreter at 80.93% combined coverage with all 26 adapter branches covered. All 16 hosted check runs passed. |
 | IE-03 | Document reproducible, fixture-only heredoc experiments | IE-02 | MERGED in [#21](https://github.com/orgobversary/robinshood/pull/21) at `6f853b85ceab40147be584aa67f2cce2b8ab63d9`. The baseline passed 384 tests. Nine initial cases failed without the guide. The final patch passed 395 tests per interpreter at 80.93% combined coverage. Both optional examples, rootless Podman, the installed-wheel smoke and all 16 hosted runs passed. |
-| IE-04 | Validate evidence schema and preserve historical compatibility | IE-03 | VERIFIED locally. The baseline passed 395 tests. The initial fixtures reproduced 41 failures. The final patch passed 441 tests per interpreter at 81.76% combined coverage with all 86 verifier branches covered. The standard gates, offline Podman suite and installed-wheel smoke passed. |
-| IE-05 | Collect metadata for an explicitly selected public software package | IE-04 | Planned. |
+| IE-04 | Validate evidence schema and preserve historical compatibility | IE-03 | MERGED in [#22](https://github.com/orgobversary/robinshood/pull/22) at `c835df845ca60518c148bfa2627d92c52c8d0c4a`. The baseline passed 395 tests. The initial fixtures reproduced 41 failures. The final patch passed 441 tests per interpreter at 81.76% combined coverage with all 86 verifier branches covered. All 16 hosted runs passed. |
+| IE-05 | Collect metadata for an explicitly selected public software package | IE-04 | VERIFIED locally. The baseline passed 441 tests at 81.76%. The initial 54 cases failed before the module existed. The candidate passed 519 tests per interpreter at 83.28% combined coverage, including all 52 adapter and 16 bounded-reader branches. The standard gates, rootless Podman suite and installed-wheel smoke passed. See the [module history on main](https://github.com/orgobversary/robinshood/commits/main/src/robinshood/modules/software/pypi.py) for merge evidence. |
 
 Later plan items cover historical archives, local supplied documents,
 publications and datasets, owned-service monitoring, analytical exports,
@@ -61,6 +61,16 @@ writer and case recovery unchanged. Accept additional fields and preserve the
 older unversioned correlation rules. A malformed receipt can still participate
 in ID and count checks, so field errors do not hide unrelated mismatches.
 
+## ADR 05 — Restrict package collection to an explicit PyPI identifier
+
+Use `software_pypi` with a bounded `pkg:pypi/` name and optional version.
+Reuse the existing module registry, `run` command and case model. Keep package
+inputs out of sweeps. Select release and optional file metadata from a single
+JSON response. Use an opt-in HTTP body limit before cache storage and parsing.
+Declared dependency names and hashes are provider metadata. This adapter
+does not resolve dependencies, retrieve distributions, match advisories or
+ingest inventories. Additional providers and formats require separate review.
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -73,4 +83,7 @@ in ID and count checks, so field errors do not hide unrelated mismatches.
 | Lab examples | `tests/test_intelligence_lab.py` extracts six required examples, checks deterministic output and cleanup, rejects missing or oversized inputs and syntax-checks the two optional blocks. Manual offline checks cover actual SVG generation and cached uv isolation. |
 | Schema 1.0 receipts | `tests/test_case_verifier.py` checks the writer, an independent historical fixture, omitted fields, types, timestamps, cache and outcome consistency, additive data, mixed versions, stable diagnostics, redaction boundaries and byte preservation. |
 | Historical writer replay | A local synthetic case written by revisions `9f2559c` and `d250491` produced zero issues and three legacy rows. SHA-256 checks confirmed that both JSONL files were unchanged after verification. |
+| Public package metadata | `tests/test_software_pypi.py` covers discovery, explicit targets, typed options, exact mocked requests, rate limits and missing releases, invalid data, timestamp precision, sorting, selective retention, case verification, cache receipts and Markdown typing. |
+| Bounded HTTP bodies | `tests/test_http.py` and `tests/test_cache.py` check lengths, time, stale encodings and oversized cache entries. PyPI stream fixtures check retry disposal, encoding refusal and limits before storage. The wheel smoke checks option discovery. |
+| Minimum HTTP client | An isolated Python 3.10 core wheel install with HTTPX 0.27.0 and no Textual passed all 106 package, HTTP and cache tests outside the checkout. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |

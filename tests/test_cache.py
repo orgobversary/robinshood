@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import time
 
@@ -8,6 +9,7 @@ import pytest
 
 from robinshood.core.cache import CacheStats, CachingTransport, cache_key
 from robinshood.core.case import Case
+from robinshood.core.http_body import BODY_LIMIT
 from robinshood.core.registry import RegisteredModule
 from robinshood.core.runner import run_module
 from robinshood.core.types import Finding, ModuleSpec, RunContext
@@ -38,6 +40,34 @@ def test_second_identical_get_never_reaches_the_network(tmp_path):
     assert len(calls) == 1
     assert transport.stats.hits == 1
     assert transport.stats.misses == 1
+
+
+@pytest.mark.parametrize("padding", [0, 100000])
+def test_oversized_cache_record_is_a_miss_for_bounded_request(tmp_path, padding):
+    client, calls, transport = _client(tmp_path, ttl=3600)
+    with client:
+        client.get("https://example.com/a")
+        path = next((tmp_path / "cache").glob("*.json"))
+        entry = json.loads(path.read_text())
+        entry["body"] = base64.b64encode(b"x" * 17).decode("ascii")
+        entry["padding"] = " " * padding
+        path.write_text(json.dumps(entry))
+        response = client.get("https://example.com/a", extensions={BODY_LIMIT: 16})
+        assert response.json() == {"n": 2}
+    assert len(calls) == 2 and transport.stats.hits == 0
+
+
+def test_bounded_request_rejects_cache_encoding_before_replay(tmp_path):
+    client, calls, transport = _client(tmp_path, ttl=3600)
+    with client:
+        client.get("https://example.com/a")
+        path = next((tmp_path / "cache").glob("*.json"))
+        entry = json.loads(path.read_text())
+        entry["headers"].append(["content-encoding", "gzip"])
+        path.write_text(json.dumps(entry))
+        response = client.get("https://example.com/a", extensions={BODY_LIMIT: 16})
+        assert response.json() == {"n": 2}
+    assert len(calls) == 2 and transport.stats.hits == 0
 
 
 def test_expired_entry_goes_back_to_the_network(tmp_path):

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `software_pypi` for explicitly selected public project and release
+  metadata, including optional file details without artifact downloads.
 - Validate schema 1.0 run receipts in `verify-case`, including UTC timestamps,
   status and cache consistency. Verification preserves historical files.
 - Add a tested offline laboratory for inspecting module declarations, local
