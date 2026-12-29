@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import fcntl
 import json
+import math
 from collections import Counter
 from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -46,6 +48,67 @@ def _run_id(row: dict, location: str, issues: list[str]) -> str | None:
     return None
 
 
+def _utc_timestamp(value: object) -> bool:
+    if not isinstance(value, str) or len(value) != 20:
+        return False
+    try:
+        parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return False
+    return parsed.isoformat() + "Z" == value
+
+
+def _nonnegative_number(value: object) -> bool:
+    if type(value) is int:
+        return value >= 0
+    return isinstance(value, float) and math.isfinite(value) and value >= 0
+
+
+def _receipt_issues(row: dict) -> Iterator[str]:
+    """Check the 1.0 writer contract after validating the run ID and count."""
+    for field in ("tool_version", "module", "target"):
+        value = row.get(field)
+        if not isinstance(value, str) or not value.strip():
+            yield f"invalid or missing {field}"
+    if not isinstance(row.get("source"), str):
+        yield "invalid or missing source"
+    for field in ("timestamp", "started_at", "finished_at"):
+        if not _utc_timestamp(row.get(field)):
+            yield f"invalid or missing {field} (expected UTC seconds)"
+    if not _nonnegative_number(row.get("duration_ms")):
+        yield "invalid or missing duration_ms"
+    if not isinstance(row.get("options"), dict):
+        yield "invalid or missing options"
+
+    ok = row.get("ok")
+    status = row.get("status")
+    if not isinstance(ok, bool):
+        yield "invalid or missing ok"
+    if status not in ("success", "failure"):
+        yield "invalid or missing status"
+    elif isinstance(ok, bool) and ok != (status == "success"):
+        yield "status disagrees with ok"
+    error = row.get("error")
+    if "error" not in row or (error is not None and not isinstance(error, str)):
+        yield "invalid or missing error"
+    elif ok is True and error is not None:
+        yield "successful run has an error"
+
+    cached = row.get("cached")
+    hits = row.get("cached_responses")
+    if not isinstance(cached, bool):
+        yield "invalid or missing cached"
+    if type(hits) is not int or hits < 0:
+        yield "invalid or missing cached_responses"
+    elif isinstance(cached, bool) and cached != bool(hits):
+        yield "cached disagrees with cached_responses"
+    age = row.get("max_cache_age_s")
+    if "max_cache_age_s" not in row or (age is not None and not _nonnegative_number(age)):
+        yield "invalid or missing max_cache_age_s"
+    elif cached is False and age is not None:
+        yield "uncached run has a max_cache_age_s"
+
+
 def _scan(directory: Path) -> tuple[list[str], list[str]]:
     issues = [
         f"{marker}: pending {operation}; verification incomplete"
@@ -73,6 +136,8 @@ def _scan(directory: Path) -> tuple[list[str], list[str]]:
         if type(count) is not int or count < 0:
             issues.append(f"{location}: invalid finding_count (expected a non-negative integer)")
             count = None
+        elif row.get("schema_version") == "1.0":
+            issues.extend(f"{location}: {issue}" for issue in _receipt_issues(row))
         if run_id in evidence:
             first_location, _ = evidence[run_id]
             issues.append(

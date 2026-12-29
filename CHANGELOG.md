@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Validate schema 1.0 run receipts in `verify-case`, including UTC timestamps,
+  status and cache consistency. Verification preserves historical files.
 - Add a tested offline laboratory for inspecting module declarations, local
   evidence, documents and package metadata using synthetic examples.
 - Validate exact GitHub profile lookups, distinguish rate limits from missing
