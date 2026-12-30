@@ -16,9 +16,16 @@ if core/bin/robinshood tui > tui-error 2>&1; then
   exit 1
 fi
 grep -F 'robinshood[tui]' tui-error
+core/bin/python -c 'from importlib.util import find_spec; assert find_spec("duckdb") is None'
+if core/bin/robinshood analyze-case demo > analytics-error 2>&1; then
+  echo 'Expected core-only install to require the analytics extra' >&2
+  exit 1
+fi
+grep -F 'robinshood[analytics]' analytics-error
 
 python -m venv tui
 tui/bin/python -m pip install "${wheel}[tui]"
+tui/bin/python -c 'from importlib.util import find_spec; assert find_spec("duckdb") is None'
 tui/bin/python - <<'PY'
 import asyncio
 from pathlib import Path
@@ -36,3 +43,11 @@ async def main():
 
 asyncio.run(main())
 PY
+
+python -m venv analytics
+analytics/bin/python -m pip install --only-binary duckdb "${wheel}[analytics]"
+analytics/bin/python -c 'from importlib.util import find_spec; assert find_spec("textual") is None'
+mkdir -p cases/demo
+printf '%s\n' '{"type":"sample","value":"example.org"}' > cases/demo/findings.jsonl
+analytics/bin/robinshood --cases-dir cases analyze-case demo --parquet sample.parquet --json
+analytics/bin/python -c 'import duckdb; assert duckdb.read_parquet("sample.parquet").fetchall()[0][4] == "example.org"'

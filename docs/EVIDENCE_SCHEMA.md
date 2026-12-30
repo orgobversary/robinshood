@@ -50,6 +50,26 @@ Schema 1.0 has no separate machine-readable failure category.
   Schema 1.0 receipts missing writer fields now produce diagnostics. No
   migration or rewrite is performed.
 
+## Offline snapshots
+
+Analysis reads the same records it verifies under a shared lock if one
+exists. It refuses pending operations, busy writers, indirect paths and
+special files. The four JSONL files and lock together may occupy up to
+16 MiB. The JSONL budget is 50,000 physical lines including blanks, at most
+1 MiB per line. Selected text fields have a 65,536-byte UTF-8 limit.
+Duplicate JSON keys and nonstandard numeric constants are rejected.
+Keep lockless historical directories stable. File metadata checks detect
+some concurrent changes but cannot prove authenticity.
+
+The optional Parquet file preserves repeated findings in source line order.
+Its columns are `line` (one-based), `run_id` (canonical UUID text),
+`module`, `finding_type`, `value`, `observed_at` (UTC seconds as text),
+`source_host` (HTTP or HTTPS host only), `outcome` and `cached`. The last
+two columns come from the linked receipt. Missing information is null.
+Unlinked findings remain separate. Unknown outcomes include receipts without
+enough information to determine a positive or empty success. No historical
+record is migrated. The profile counts runs with no findings separately.
+
 ## Operator check
 
 For an existing synthetic case in a private case root, set `CASE_ROOT` to the

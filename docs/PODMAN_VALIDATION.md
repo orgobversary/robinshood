@@ -68,8 +68,9 @@ podman run --rm --pull=never --network=none --read-only \
 ```
 
 Separately run the wheel smoke test. It clears Python path overrides, changes to
-`/tmp`, checks that imports come from each installed virtual environment, checks
-the core-only TUI boundary, and starts the TUI headlessly:
+`/tmp`, checks installed paths, verifies core, TUI and analytics isolation,
+analyzes one synthetic finding, reads the new Parquet file and starts the
+TUI headlessly. An import, readback or isolation failure exits nonzero.
 
 ```sh
 podman run --rm --pull=never --network=none --read-only \

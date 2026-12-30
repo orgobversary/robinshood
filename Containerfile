@@ -16,10 +16,12 @@ COPY --chown=validator:validator scripts/container-wheel-smoke.sh scripts/contai
 USER 10001:10001
 RUN test "$(uv --version | cut -d ' ' -f 2)" = "$(cat .uv-version)" \
     && uv lock --check \
-    && uv sync --locked --no-default-groups --group test \
+    && uv sync --locked --no-default-groups --group test --extra analytics --no-build-package duckdb \
     && UV_PROJECT_ENVIRONMENT=/opt/validation/core uv sync --locked --no-default-groups --no-install-project \
     && UV_PROJECT_ENVIRONMENT=/opt/validation/tui uv sync --locked --no-default-groups --no-install-project --extra tui \
+    && UV_PROJECT_ENVIRONMENT=/opt/validation/analytics uv sync --locked --no-default-groups --no-install-project --extra analytics --no-build-package duckdb \
     && uv build --out-dir /opt/validation/dist \
     && uv pip install --python /opt/validation/core/bin/python --no-deps /opt/validation/dist/*.whl \
-    && uv pip install --python /opt/validation/tui/bin/python --no-deps /opt/validation/dist/*.whl
+    && uv pip install --python /opt/validation/tui/bin/python --no-deps /opt/validation/dist/*.whl \
+    && uv pip install --python /opt/validation/analytics/bin/python --no-deps /opt/validation/dist/*.whl
 CMD ["uv", "run", "--locked", "--no-sync", "pytest", "-q", "--cov=robinshood", "--cov-report=term-missing"]

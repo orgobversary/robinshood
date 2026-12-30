@@ -26,6 +26,6 @@ jobs:
       - run: uv sync --locked --python 3.12 --no-default-groups --group security
       - run: uv run --locked --no-sync bandit -c pyproject.toml -r src/robinshood
       - run: |
-          uv export --locked --python 3.12 --no-default-groups --extra dev --no-emit-project --output-file "$RUNNER_TEMP/dependencies.txt"
+          uv export --locked --python 3.12 --no-default-groups --extra dev --extra analytics --no-emit-project --output-file "$RUNNER_TEMP/dependencies.txt"
           uv run --locked --no-sync pip-audit --strict --no-deps -r "$RUNNER_TEMP/dependencies.txt"
       - run: go run github.com/zricethezav/gitleaks/v8@v8.24.3 git --redact --no-banner .

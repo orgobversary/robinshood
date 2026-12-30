@@ -21,8 +21,8 @@ jobs:
           enable-cache: false
       - run: test "$(uv --version | cut -d ' ' -f 2)" = "$(cat .uv-version)"
       - run: uv lock --check
-      - run: uv sync --locked --python '${{ matrix.python-version }}' --no-default-groups --group test
-      - run: uv run --locked --python '${{ matrix.python-version }}' --no-sync python -c "import sys; assert '.'.join(map(str, sys.version_info[:2])) == '${{ matrix.python-version }}'"
+      - run: uv sync --locked --python '${{ matrix.python-version }}' --no-default-groups --group test --extra analytics --no-build-package duckdb
+      - run: uv run --locked --python '${{ matrix.python-version }}' --no-sync python -c "import duckdb, sys; assert '.'.join(map(str, sys.version_info[:2])) == '${{ matrix.python-version }}'"
       - run: uv run --locked --python '${{ matrix.python-version }}' --no-sync pytest -q --cov=robinshood --cov-report=term-missing
   quality:
     runs-on: ubuntu-latest

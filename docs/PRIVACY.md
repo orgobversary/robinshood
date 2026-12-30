@@ -36,6 +36,11 @@ records. A digest can still identify a known document or link repeated
 observations. The path may appear in shell history or process listings.
 Choose a case slug without personal information.
 
+Analytics profiles omit finding values. Optional Parquet exports include
+redacted values and run IDs, which can still identify people and services.
+They omit raw records, request paths, contact logs, options and error text.
+A finding value may itself be a URL. Store outputs outside version control.
+
 Cases and opt-in cache entries live on disk. Restrict access to the case root,
 exports, and backups. Older case files and cache entries may contain historical
 credentials. Sensitive-field redaction is applied when cases are read by

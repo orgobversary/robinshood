@@ -2,7 +2,7 @@
 set -eu
 unset PYTHONPATH PYTHONHOME
 cd /tmp
-for env in core tui; do
+for env in core tui analytics; do
     python="/opt/validation/$env/bin/python"
     "$python" -c 'import pathlib, robinshood, sys; p = pathlib.Path(robinshood.__file__).resolve(); assert p.is_relative_to(pathlib.Path(sys.prefix).resolve()), p; print(p)'
     "/opt/validation/$env/bin/robinshood" --version
@@ -17,6 +17,14 @@ if /opt/validation/core/bin/robinshood tui > /tmp/core-tui-error 2>&1; then
     exit 1
 fi
 grep -F 'robinshood[tui]' /tmp/core-tui-error
+for env in core tui; do
+    "/opt/validation/$env/bin/python" -c 'from importlib.util import find_spec; assert find_spec("duckdb") is None'
+done
+/opt/validation/analytics/bin/python -c 'from importlib.util import find_spec; assert find_spec("textual") is None'
+mkdir -p cases/demo
+printf '%s\n' '{"type":"sample","value":"example.org"}' > cases/demo/findings.jsonl
+/opt/validation/analytics/bin/robinshood --cases-dir cases analyze-case demo --parquet sample.parquet --json
+/opt/validation/analytics/bin/python -c 'import duckdb; assert duckdb.read_parquet("sample.parquet").fetchall()[0][4] == "example.org"'
 /opt/validation/tui/bin/python - <<'PY'
 import asyncio
 from pathlib import Path

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from robinshood import __version__
 from robinshood.banner import render_banner
+from robinshood.core.analytics import analyze_case
 from robinshood.core.api_library import (
     build_api_index,
     load_public_apis_enrichment,
@@ -661,6 +662,24 @@ def cmd_inspect_document(args: argparse.Namespace) -> int:
     return 0 if result.ok else 1
 
 
+def cmd_analyze_case(args: argparse.Namespace) -> int:
+    profile = analyze_case(_cases_root(args.cases_dir), args.case, args.parquet)
+    if args.json:
+        print(json.dumps(profile, sort_keys=True))
+    else:
+        runs, findings = profile["runs"], profile["findings"]
+        print(
+            f"{runs['total']} runs, {findings['total']} findings, {profile['legacy_rows']} legacy rows"
+        )
+        print(
+            f"{runs['positive']} positive, {runs['empty']} empty, {runs['failed']} failed, "
+            f"{runs['unknown']} unknown, {runs['cached']} with cache hits"
+        )
+        for group in profile["groups"]:
+            print(json.dumps(group, sort_keys=True))
+    return 0
+
+
 def cmd_verify_case(args: argparse.Namespace) -> int:
     issues, legacy = verify_case(_cases_root(args.cases_dir), args.case)
     for location in legacy:
@@ -950,6 +969,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify = sub.add_parser("verify-case", help="Check case records without recovering them")
     p_verify.add_argument("case", help="Exact case directory slug")
     p_verify.set_defaults(func=cmd_verify_case)
+
+    p_analysis = sub.add_parser(
+        "analyze-case", help="Profile verified case records offline (analytics extra)"
+    )
+    p_analysis.add_argument("case", help="Exact case directory slug")
+    p_analysis.add_argument("--json", action="store_true", help="Emit the SQL profile as JSON")
+    p_analysis.add_argument("--parquet", type=Path, help="New .parquet file outside case storage")
+    p_analysis.set_defaults(func=cmd_analyze_case)
 
     p_prune = sub.add_parser("prune-cases", help="Report cases older than a retention period")
     p_prune.add_argument(

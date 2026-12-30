@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add offline `analyze-case` profiles and optional private Parquet output
+  via `robinshood[analytics]`. Preserve case records and legacy rows.
 - Add `owned_service` for an approved HTTPS status and TLS date observation
   on one explicitly configured owned host. Exclude it from sweeps.
 - Omit potentially sensitive HTTPX remote protocol and invalid URL details
