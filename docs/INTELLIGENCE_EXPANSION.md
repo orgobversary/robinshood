@@ -21,10 +21,14 @@ changes. Repository history and verification evidence establish milestone status
 | IE-09 | Observe HTTPS status and peer certificate dates for one configured owned service | IE-08 | MERGED in [#27](https://github.com/orgobversary/robinshood/pull/27) at `9a4c2c4f4dd3fd2ec636f7d7bef333752ddc25c1`. The baseline passed 659 tests. The initial 50 cases failed without the monitor. Review added coverage for invalid dates and protocol error privacy. All 12 monitor branches ran. A Python 3.10 wheel with HTTPX 0.27.0 passed 93 tests. The candidate passed 716 tests per interpreter at 87.03–87.08% combined coverage. All 16 pre-merge checks passed. |
 | IE-10 | Profile a verified case with optional DuckDB and export findings to Parquet | IE-09 | MERGED in [#28](https://github.com/orgobversary/robinshood/pull/28) at `a369bfa2ab5681b6b998d64f632a8a47d90f678b`. The baseline passed 716 tests. All 37 initial cases failed without the command. Review added legacy race, file identity and symlink checks. All 44 branches in analytics and snapshot code ran. Rootless Podman passed the offline suite and three isolated wheel checks. The candidate passed 770 tests per interpreter at 87.75–87.80% combined coverage. All 16 pre-merge checks passed. |
 | IE-11 | Compare two explicitly selected historical runs offline | IE-10 | MERGED in [#29](https://github.com/orgobversary/robinshood/pull/29) at `2703637fed66966b3d15fb855190a0aff2bc919a`. The baseline passed 770 tests. The initial 33 cases failed without the command. All 32 comparison branches ran. The isolated Python 3.10 core wheel passed 120 tests without DuckDB or Textual. The candidate passed 813 tests per interpreter at 88.15–88.19% combined coverage. All 16 pre-merge checks passed. |
-| IE-12 | Write standalone Markdown and GraphML reports from stored evidence links | IE-11 | VERIFIED locally. The baseline passed 813 tests. The first 28 cases failed without the command. Review caught an ambiguous empty value in Markdown. All 22 reporting branches ran. The isolated Python 3.10 core wheel passed 129 tests. Each format handled 50,000 synthetic findings. The candidate passed 847 tests per interpreter at 88.42–88.46% combined coverage. |
+| IE-12 | Write standalone Markdown and GraphML reports from stored evidence links | IE-11 | MERGED in [#30](https://github.com/orgobversary/robinshood/pull/30) at `7a6af040405fdca4508993cc606f006ee444239d`. The baseline passed 813 tests. The first 28 cases failed without the command. Review caught an ambiguous empty value in Markdown. All 22 reporting branches ran. The isolated Python 3.10 core wheel passed 129 tests. Each format handled 50,000 synthetic findings. The candidate passed 847 tests per interpreter at 88.42–88.46% combined coverage. All 16 pre-merge checks passed. |
+| IE-13 | Validate built distributions, locked dependency inventory and draft asset transfer | IE-12 | VERIFIED locally. The baseline passed 847 tests. The original source archive had two failures and a fixture error in a 14-test replay. All 46 packaging tests passed. A full source archive replay and read-only rootless Podman each passed 893 tests. The local transfer rehearsal accepted the intact pair and refused 15 invalid scenarios. No tag or draft was created. The candidate passed 893 tests per interpreter at 88.42–88.46% combined coverage. |
 
-IE-13 covers packaging, documentation and release validation. Creating a
-tag or publishing a release requires a separate maintainer decision.
+IE-13 is the final planned implementation. The ledger records local results
+before each merge. The [history of the distribution verifier](https://github.com/orgobversary/robinshood/commits/main/scripts/verify_distributions.py)
+identifies the final integration on `main`. A release requires a separate
+version, changelog review and maintainer authorization. No experimental
+provider or dependency is enabled merely by its inclusion in the plan.
 
 ## ADR 01 — Separate the query from answer interpretation
 
@@ -146,6 +150,20 @@ verified UUID. A legacy finding without a link belongs directly to the
 case. No inferred edges, follow-up requests or graph library are needed.
 Preserve the existing Obsidian exporter and companion notes separately.
 
+## ADR 13 — Keep distribution checks and build records outside the runtime
+
+Check both artifacts against the checkout before clean wheel installs.
+Ship the test fixtures, required scripts and lock inputs in the source
+archive. Keep the wheel limited to runtime code, license and metadata.
+Use the pinned uv exporter for a CycloneDX inventory of the locked core,
+TUI and analytics sets. Preserve its original output, including generated
+time and serial number. Record its SHA-256, the lock digest, tool versions,
+checked-out commit and both asset digests in a short-lived build record.
+Only a matching tag can advance to the draft job. The draft job
+checks filenames and hashes from the package job before using its release
+token. It runs no code from the downloaded assets. See
+[release governance](SCM_GOVERNANCE.md#distribution-verification).
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -168,4 +186,6 @@ Preserve the existing Obsidian exporter and companion notes separately.
 | Case analytics | `tests/test_analytics.py` checks missing dependencies, schema and outcome counts, duplicate and legacy rows, canonical UUIDs, redaction, malformed records, pending operations, lock contention, input limits, changed files, restricted SQL, no-clobber output and Parquet readback. The Python matrix loads DuckDB explicitly. Wheel checks isolate core, TUI and analytics. |
 | Historical comparison | `tests/test_comparison.py` exercises explicit UUIDs, one or two cases, document digest scope, failed versus empty runs, time order, cache metadata, source and option mismatches, duplicate counts, selected metadata changes, conflicting captures, deterministic limits, redaction and unchanged inputs. |
 | Case reports | `tests/test_reporting.py` checks GraphML structure and references, repeated and unlinked observations, Markdown summaries, empty and failed runs, format isolation, redaction, control and markup escaping, output limits, refusal of invalid cases and existing paths, and byte preservation. |
+| Distribution contract | `tests/test_distributions.py` uses synthetic archives to check package and source parity, metadata, extras, entry point, RECORD hashes, release tag, lock and SBOM identity, duplicate and indirect members, malformed data, stale outputs and deterministic receipts for fixed inputs. |
+| Packaging replay | A clean archive must supply the shared test fixture, installer script and lab guide. Replay the offline suite from the extracted source. Verify installed core, TUI and analytics wheels separately. Exercise the download guard with intact and changed files without issuing a release command. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |

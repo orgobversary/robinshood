@@ -24,7 +24,7 @@ jobs:
       - run: test "$(uv --version | cut -d ' ' -f 2)" = "$(cat .uv-version)"
       - run: uv lock --check
       - run: uv sync --locked --python 3.12 --no-default-groups --group security
-      - run: uv run --locked --no-sync bandit -c pyproject.toml -r src/robinshood
+      - run: uv run --locked --no-sync bandit -c pyproject.toml -r src/robinshood scripts/verify_distributions.py
       - run: |
           uv export --locked --python 3.12 --no-default-groups --extra dev --extra analytics --no-emit-project --output-file "$RUNNER_TEMP/dependencies.txt"
           uv run --locked --no-sync pip-audit --strict --no-deps -r "$RUNNER_TEMP/dependencies.txt"

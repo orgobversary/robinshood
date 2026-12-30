@@ -14,8 +14,9 @@ checked against `.uv-version`. Both manifests were checked against their
 upstream registries. Updating either digest requires a reviewed rebuild.
 Other architectures require separately verified digests.
 
-The build reads the allowlisted source, tests, metadata, lock, two scripts
-and the [offline lab guide](../labs/intelligence/README.md) used by the tests.
+The build reads the allowlisted source, tests, metadata, lock, installer,
+distribution verifier, both wheel checks and the
+[offline lab guide](../labs/intelligence/README.md) used by the tests.
 Only that Markdown file is copied from the lab directory.
 `.containerignore` excludes other top-level paths, generated Python metadata,
 common credential files and cases. `COPY` separately restricts image inputs.
@@ -69,8 +70,10 @@ podman run --rm --pull=never --network=none --read-only \
 
 Separately run the wheel smoke test. It clears Python path overrides, changes to
 `/tmp`, checks installed paths, verifies core, TUI and analytics isolation,
-analyzes one synthetic finding, reads the new Parquet file and starts the
-TUI headlessly. An import, readback or isolation failure exits nonzero.
+records a synthetic document, verifies its case and writes both standalone
+reports using core. It also analyzes a synthetic finding, reads the new
+Parquet file and starts the TUI headlessly. An import, report, readback or
+isolation failure exits nonzero.
 
 ```sh
 podman run --rm --pull=never --network=none --read-only \

@@ -13,8 +13,12 @@ python3 -m venv .venv
 .venv/bin/robinshood list
 ```
 
-The core install includes HTTP and SOCKS proxy support. It does not install the
-terminal interface or third-party OSINT binaries.
+The last command lists discovered modules from the checkout. Resolve any
+pip errors before running it. The core includes HTTP and SOCKS
+proxy support and the offline `inspect-document`, `verify-case`, `compare-runs`
+and `report-case` commands. The TUI, DuckDB and third-party OSINT binaries
+are separate. Development builds may share a version string with a previous
+release. See [distribution verification](docs/SCM_GOVERNANCE.md#distribution-verification).
 
 ## Optional terminal interface
 
@@ -73,8 +77,8 @@ offline TUI tests. Use `uv sync --locked --no-default-groups` for core only
 or add `--extra tui` for the terminal interface and `--extra analytics` for
 DuckDB. Use the same group and extra
 flags with `uv run` to retain the selected environment. The public pip
-`.[dev]` extra continues to install its historical test dependencies during
-the CI transition. See [Contributing](CONTRIBUTING.md) for lock updates.
+`.[dev]` extra continues to install its historical test dependencies. See
+[Contributing](CONTRIBUTING.md) for lock updates and source archive checks.
 
 ## Optional local tools
 

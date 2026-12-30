@@ -11,6 +11,15 @@ core/bin/robinshood --help
 core/bin/robinshood list
 core/bin/robinshood options dns_doh
 core/bin/robinshood options software_pypi
+core/bin/robinshood options crossref_metadata
+core/bin/robinshood options owned_service
+printf '%s\n' 'example.org' > sample.txt
+core/bin/robinshood --cases-dir cases inspect-document sample.txt --case local
+core/bin/robinshood --cases-dir cases verify-case local
+core/bin/robinshood --cases-dir cases report-case local --markdown report.md
+core/bin/robinshood --cases-dir cases report-case local --graphml report.graphml
+grep -F 'findings.jsonl:1' report.md
+grep -F 'has_finding' report.graphml
 if core/bin/robinshood tui > tui-error 2>&1; then
   echo 'Expected core-only install to require the TUI extra' >&2
   exit 1

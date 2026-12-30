@@ -12,6 +12,7 @@ COPY --chown=validator:validator tests/ tests/
 COPY --chown=validator:validator MANIFEST.in ./
 COPY --chown=validator:validator labs/intelligence/README.md labs/intelligence/
 COPY --chown=validator:validator scripts/install-cli-tools.sh scripts/install-cli-tools.sh
+COPY --chown=validator:validator scripts/check-wheel.sh scripts/verify_distributions.py scripts/
 COPY --chown=validator:validator scripts/container-wheel-smoke.sh scripts/container-wheel-smoke.sh
 USER 10001:10001
 RUN test "$(uv --version | cut -d ' ' -f 2)" = "$(cat .uv-version)" \
@@ -20,7 +21,7 @@ RUN test "$(uv --version | cut -d ' ' -f 2)" = "$(cat .uv-version)" \
     && UV_PROJECT_ENVIRONMENT=/opt/validation/core uv sync --locked --no-default-groups --no-install-project \
     && UV_PROJECT_ENVIRONMENT=/opt/validation/tui uv sync --locked --no-default-groups --no-install-project --extra tui \
     && UV_PROJECT_ENVIRONMENT=/opt/validation/analytics uv sync --locked --no-default-groups --no-install-project --extra analytics --no-build-package duckdb \
-    && uv build --out-dir /opt/validation/dist \
+    && uv build --no-create-gitignore --out-dir /opt/validation/dist \
     && uv pip install --python /opt/validation/core/bin/python --no-deps /opt/validation/dist/*.whl \
     && uv pip install --python /opt/validation/tui/bin/python --no-deps /opt/validation/dist/*.whl \
     && uv pip install --python /opt/validation/analytics/bin/python --no-deps /opt/validation/dist/*.whl

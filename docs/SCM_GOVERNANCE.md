@@ -81,9 +81,10 @@ spelling when editing the [CI workflow](../.github/workflows/ci.yml) or
 
 2. Read the first failing step. Reproduce a matrix failure with its Python
    version. For `quality`, run the failing lint, format or typing command.
-   For `packages`, identify whether build, metadata or fresh-wheel installation
-   failed. For `scan`, distinguish a Bandit finding, advisory, secret scan
-   finding or tool failure. The definitions above contain the exact commands.
+   For `packages`, check the build, metadata, distribution verification,
+   fresh-wheel installation and build record upload. For `scan`, distinguish
+   a Bandit finding, advisory, secret scan finding or tool failure.
+   The definitions above contain the exact commands.
 3. If a required context is missing, inspect the workflow trigger, job name,
    matrix label, event and run associated with the current PR. A stale passing
    run can belong to an earlier revision. If the base advanced, synchronize the
@@ -106,10 +107,9 @@ export of third-party dependencies for the application, analytics and legacy
 
 Keep `constraints/ci.txt` and the public `dev` extra for existing pip consumers
 until their uses are independently reviewed. Dependabot's pip and Actions
-ecosystems remain enabled. The setup-python update in PR #3 still affects all
-workflows; PR #4 affects release artifact downloads. Review them independently,
-including the release-only artifact transfer, rather than closing them as a
-consequence of the uv migration.
+ecosystems remain enabled. Review shared setup actions across all consumers.
+Include the release-only artifact transfer when reviewing the download
+action, as in [PR #4](https://github.com/orgobversary/robinshood/pull/4).
 
 For each Dependabot or manual update, inspect the manifest or workflow diff,
 upstream release notes and compatibility requirements. Record old and new
@@ -126,6 +126,42 @@ to either action, review both ends and rehearse a two-job transfer without
 publishing. Compare filenames and SHA-256 digests before and after download.
 Document release-only steps that still lack execution evidence. When another
 migration supersedes an update, identify all consumers before closing its PR.
+
+## Distribution verification
+
+The CI `packages` and tag-only `package` jobs use the same
+[local verification steps](../CONTRIBUTING.md#building-distributions).
+The verifier accepts a fresh directory with one pure Python wheel and
+one source archive. It reads regular files without extracting members.
+The 32 MiB limit applies separately to each input, the expanded source
+archive and the total uncompressed wheel contents. The verifier checks
+the package version, metadata, entry point, extras, license, RECORD hashes
+and runtime sources. The source
+archive must also contain the tests, shared fixtures, scripts, lab guide
+and lock inputs. An unexpected file or mismatch stops the job.
+
+Download `build-evidence` from the exact successful run. The requested
+retention period is 14 days. Keep a separate reviewed copy when longer
+retention is required.
+
+| File | Contents and limits |
+| --- | --- |
+| `build.json` | Checked-out SHA, version, optional tag, Python and uv versions, and SHA-256 digests of the lock, SBOM and distributions. PR workflows can check out a synthetic merge commit. Use the push run for the exact topic or main commit. |
+| `SHA256SUMS` | Wheel and source filenames and digests for this build. Compare bytes from this run. Rebuilding can change timestamps. |
+| `dependencies.cdx.json` | Pinned uv's experimental CycloneDX 1.5 export of locked core, TUI and analytics dependencies across supported environments. Excludes the public development extra, engineering groups and system tools. Platform alternatives may appear together. Time and serial number vary. |
+
+The verifier checks the SBOM format, generator, project and expected runtime
+components. Full SBOM schema validation is outside its scope. These
+unsigned records depend on the integrity of the checkout, builder
+and workflow. A checksum comparison detects changes relative to those records.
+
+Only the tag workflow uploads `distributions` for the separate draft job,
+also with a 14-day retention request. The receiving job accepts only the two
+expected regular filenames and checks their bytes against the package job's
+SHA-256 outputs. A missing digest, extra file or mismatch stops drafting.
+Only the final draft step receives the GitHub token as `GH_TOKEN`. Build
+records stay separate from release assets. Pull requests do not trigger
+the tag-only transfer or create a draft.
 
 ## Release tags
 

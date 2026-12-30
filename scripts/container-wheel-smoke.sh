@@ -21,6 +21,13 @@ for env in core tui; do
     "/opt/validation/$env/bin/python" -c 'from importlib.util import find_spec; assert find_spec("duckdb") is None'
 done
 /opt/validation/analytics/bin/python -c 'from importlib.util import find_spec; assert find_spec("textual") is None'
+printf '%s\n' 'example.org' > sample.txt
+/opt/validation/core/bin/robinshood --cases-dir cases inspect-document sample.txt --case local
+/opt/validation/core/bin/robinshood --cases-dir cases verify-case local
+/opt/validation/core/bin/robinshood --cases-dir cases report-case local --markdown report.md
+/opt/validation/core/bin/robinshood --cases-dir cases report-case local --graphml report.graphml
+grep -F 'findings.jsonl:1' report.md
+grep -F 'has_finding' report.graphml
 mkdir -p cases/demo
 printf '%s\n' '{"type":"sample","value":"example.org"}' > cases/demo/findings.jsonl
 /opt/validation/analytics/bin/robinshood --cases-dir cases analyze-case demo --parquet sample.parquet --json
