@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Restore the test inputs missing from source distributions. Verify both
+  packages against the checkout, retain build checksums and a locked
+  dependency inventory, and verify downloaded assets before drafting.
 - Add offline `report-case` Markdown and GraphML reports with explicit
   evidence links, separate repeated observations and private new files.
 - Add `compare-runs` for offline, line-referenced differences between

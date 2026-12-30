@@ -302,3 +302,9 @@ Robinshood is released under the [MIT License](LICENSE).
 See [Architecture](docs/ARCHITECTURE.md), [Threat model](docs/THREAT_MODEL.md),
 [Privacy](docs/PRIVACY.md), and [Contributing](CONTRIBUTING.md) for execution
 boundaries, evidence handling, and package checks.
+
+The [implementation ledger](docs/INTELLIGENCE_EXPANSION.md) tracks changes
+on `main`. Use the Git commit to identify a development build. A matching
+package version alone cannot identify the code in a published release.
+See [distribution verification](docs/SCM_GOVERNANCE.md#distribution-verification)
+for build records, checksums and draft review.

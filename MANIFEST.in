@@ -1,1 +1,4 @@
 include labs/intelligence/README.md
+include tests/conftest.py
+include scripts/install-cli-tools.sh scripts/check-wheel.sh scripts/verify_distributions.py
+include uv.lock .uv-version .python-version

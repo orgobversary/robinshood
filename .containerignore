@@ -18,6 +18,8 @@ labs/intelligence/*
 !labs/intelligence/README.md
 !scripts/
 !scripts/install-cli-tools.sh
+!scripts/verify_distributions.py
+!scripts/check-wheel.sh
 !scripts/container-wheel-smoke.sh
 **/__pycache__/
 **/*.pyc

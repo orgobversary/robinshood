@@ -42,7 +42,7 @@ jobs:
       - run: uv sync --locked --python 3.12 --no-default-groups --group quality --extra tui
       - run: uv run --locked --no-sync ruff check .
       - run: uv run --locked --no-sync ruff format --check .
-      - run: uv run --locked --no-sync mypy src/robinshood
+      - run: uv run --locked --no-sync mypy src/robinshood scripts/verify_distributions.py
   packages:
     runs-on: ubuntu-latest
     steps:
@@ -59,6 +59,22 @@ jobs:
       - run: test "$(uv --version | cut -d ' ' -f 2)" = "$(cat .uv-version)"
       - run: uv lock --check
       - run: uv sync --locked --python 3.12 --no-default-groups --group release
-      - run: uv build --python 3.12
+      - run: uv build --python 3.12 --no-create-gitignore
       - run: uv run --locked --no-sync python -m twine check --strict dist/*
+      - name: Verify distributions against the checkout
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir "$RUNNER_TEMP/build-evidence"
+          uv export --locked --offline --no-default-groups --extra tui --extra analytics \
+            --format cyclonedx1.5 > "$RUNNER_TEMP/build-evidence/dependencies.cdx.json"
+          python -I scripts/verify_distributions.py dist "$RUNNER_TEMP/build-evidence" --commit "$GITHUB_SHA"
       - run: bash scripts/check-wheel.sh dist/*.whl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: build-evidence
+          path: |
+            ${{ runner.temp }}/build-evidence/build.json
+            ${{ runner.temp }}/build-evidence/SHA256SUMS
+            ${{ runner.temp }}/build-evidence/dependencies.cdx.json
+          if-no-files-found: error
+          retention-days: 14
