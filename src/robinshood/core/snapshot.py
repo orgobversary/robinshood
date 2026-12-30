@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import stat
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -26,6 +27,13 @@ class Run:
     schema_version: str | None
     outcome: str
     cached: bool | None
+    line: int
+    module: str | None
+    target: str | None
+    finished_at: str | None
+    max_cache_age_s: float | None
+    source: str | None
+    options_digest: bytes
 
 
 @dataclass(frozen=True)
@@ -37,6 +45,8 @@ class Observation:
     value: str | None
     observed_at: str | None
     source_host: str | None
+    target: str | None
+    metadata: str
 
 
 @dataclass(frozen=True)
@@ -91,19 +101,42 @@ def _host(url: str | None) -> str | None:
         return None
 
 
-def _run(row: dict, run_id: str | None) -> Run:
+def _run(row: dict, run_id: str | None, line: int) -> Run:
     outcome = "unknown"
     if row.get("ok") is False:
         outcome = "failed"
     elif row.get("ok") is True and run_id:
         outcome = "positive" if row.get("finding_count") else "empty"
     cached = row.get("cached")
+    current = row.get("schema_version") == "1.0"
+    # Compare canonical option sets without retaining their individual values.
+    options = json.dumps(row.get("options"), sort_keys=True, allow_nan=False) if current else ""
     return Run(
-        run_id, row.get("schema_version"), outcome, cached if isinstance(cached, bool) else None
+        run_id,
+        row.get("schema_version"),
+        outcome,
+        cached if isinstance(cached, bool) else None,
+        line,
+        _text(row, "module") if current else None,
+        _text(row, "target") if current else None,
+        row.get("finished_at") if current else None,
+        row.get("max_cache_age_s") if current else None,
+        _text(row, "source") if current else None,
+        hashlib.sha256(options.encode()).digest(),
     )
 
 
-def read_snapshot(root: Path, slug: str) -> Snapshot:
+def _metadata(row: dict, fields: Mapping[str, tuple[str, ...]] | None) -> str:
+    raw = row.get("raw")
+    if not fields or not isinstance(raw, dict):
+        return "{}"
+    keys = fields.get(row.get("module", ""), ())
+    return json.dumps({k: raw[k] for k in keys if k in raw}, sort_keys=True, allow_nan=False)
+
+
+def read_snapshot(
+    root: Path, slug: str, *, fields: Mapping[str, tuple[str, ...]] | None = None
+) -> Snapshot:
     """Project the very rows being checked. Never reopen them after verification."""
     runs: list[Run] = []
     findings: list[Observation] = []
@@ -140,7 +173,7 @@ def read_snapshot(root: Path, slug: str) -> Snapshot:
                         continue
                     run_id = str(UUID(row["run_id"])) if "run_id" in row else None
                     if path.name == "evidence.jsonl":
-                        runs.append(_run(row, run_id))
+                        runs.append(_run(row, run_id, line))
                     else:
                         timestamp = _text(row, "timestamp")
                         findings.append(
@@ -152,6 +185,8 @@ def read_snapshot(root: Path, slug: str) -> Snapshot:
                                 _text(row, "value"),
                                 timestamp if is_utc_timestamp(timestamp) else None,
                                 _host(_text(row, "source_url")),
+                                _text(row, "target") if fields else None,
+                                _metadata(row, fields),
                             )
                         )
                 except (ValueError, TypeError, AttributeError, RecursionError) as exc:

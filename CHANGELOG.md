@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `compare-runs` for offline, line-referenced differences between
+  successful case observations, including selected metadata changes.
 - Add offline `analyze-case` profiles and optional private Parquet output
   via `robinshood[analytics]`. Preserve case records and legacy rows.
 - Add `owned_service` for an approved HTTPS status and TLS date observation

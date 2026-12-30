@@ -18,6 +18,7 @@ from robinshood.core.api_library import (
 )
 from robinshood.core.case import Case, list_cases, slugify
 from robinshood.core.case_verifier import verify_case
+from robinshood.core.comparison import compare_runs
 from robinshood.core.detect import validate_run_target
 from robinshood.core.documents import DOCUMENT_MODULE, inspect_document
 from robinshood.core.execution import module_context
@@ -680,6 +681,30 @@ def cmd_analyze_case(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compare_runs(args: argparse.Namespace) -> int:
+    result = compare_runs(
+        _cases_root(args.cases_dir),
+        args.case,
+        args.before,
+        args.after,
+        after_case=args.after_case,
+        limit=args.limit,
+    )
+    if args.json:
+        print(json.dumps(result, sort_keys=True))
+    else:
+        print(json.dumps(result["module"]), f"{result['elapsed_seconds']} seconds between runs")
+        for side in ("before", "after"):
+            print(side, json.dumps(result[side], sort_keys=True))
+        print(
+            ", ".join(f"{count} {key}" for key, count in result["counts"].items())
+            + f", {result['omitted']} omitted, {result['digest_conflicts']} digest conflicts"
+        )
+        for change in result["changes"]:
+            print(json.dumps(change, sort_keys=True))
+    return 0
+
+
 def cmd_verify_case(args: argparse.Namespace) -> int:
     issues, legacy = verify_case(_cases_root(args.cases_dir), args.case)
     for location in legacy:
@@ -977,6 +1002,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_analysis.add_argument("--json", action="store_true", help="Emit the SQL profile as JSON")
     p_analysis.add_argument("--parquet", type=Path, help="New .parquet file outside case storage")
     p_analysis.set_defaults(func=cmd_analyze_case)
+
+    p_compare = sub.add_parser("compare-runs", help="Compare two verified historical runs offline")
+    p_compare.add_argument("case", help="Exact case directory slug")
+    p_compare.add_argument("before", help="Earlier run UUID")
+    p_compare.add_argument("after", help="Later run UUID")
+    p_compare.add_argument("--after-case", help="Case slug for the later run (default: same case)")
+    p_compare.add_argument(
+        "--limit", type=int, default=100, help="Show 1–1000 changed groups (default: 100)"
+    )
+    p_compare.add_argument("--json", action="store_true", help="Emit the comparison as JSON")
+    p_compare.set_defaults(func=cmd_compare_runs)
 
     p_prune = sub.add_parser("prune-cases", help="Report cases older than a retention period")
     p_prune.add_argument(

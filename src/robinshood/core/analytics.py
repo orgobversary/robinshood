@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from contextlib import nullcontext
-from dataclasses import asdict
 from importlib import import_module
 from pathlib import Path
 from typing import Any
@@ -21,6 +20,12 @@ def _configure(db: Any, staged: Path | None) -> None:
 
 
 def _profile(db: Any, data: Snapshot) -> dict:
+    def batch(rows: tuple, columns: tuple[str, ...]) -> str:
+        # Keep comparison scope, targets and provider payloads outside SQL.
+        return json.dumps(
+            [{k: getattr(row, k) for k in columns} for row in rows], ensure_ascii=False
+        )
+
     # Bind a projected batch rather than executing a statement per record.
     # Explicit schemas keep empty and all-null columns typed.
     db.execute(
@@ -29,7 +34,7 @@ def _profile(db: Any, data: Snapshot) -> dict:
             run_id VARCHAR, schema_version VARCHAR, outcome VARCHAR, cached BOOLEAN
         )[]) AS batch(item)
         """,
-        [json.dumps([asdict(r) for r in data.runs], ensure_ascii=False)],
+        [batch(data.runs, ("run_id", "schema_version", "outcome", "cached"))],
     )
     db.execute(
         """
@@ -38,7 +43,12 @@ def _profile(db: Any, data: Snapshot) -> dict:
             "value" VARCHAR, observed_at VARCHAR, source_host VARCHAR
         )[]) AS batch(item)
         """,
-        [json.dumps([asdict(f) for f in data.findings], ensure_ascii=False)],
+        [
+            batch(
+                data.findings,
+                ("line", "run_id", "module", "finding_type", "value", "observed_at", "source_host"),
+            )
+        ],
     )
 
     def query(sql: str) -> list[dict]:
