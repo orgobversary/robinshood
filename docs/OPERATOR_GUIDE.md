@@ -419,6 +419,30 @@ before inspecting potentially incomplete rows. Verification leaves both markers
 and case records intact. The exit status is `0` when no issues are found,
 `1` for integrity issues or pending operations, and `2` if the case cannot be opened.
 
+## Offline case analytics
+
+Install the [analytics extra](../INSTALL.md#optional-case-analytics).
+Use an existing case slug under a trusted local `CASE_ROOT`. Choose an
+existing private `REPORT_DIR` outside the case root and version control.
+
+```bash
+robinshood --cases-dir "${CASE_ROOT:?}" analyze-case demo --json \
+  --parquet "${REPORT_DIR:?}/observations.parquet"
+```
+
+The command checks `demo`, prints a deterministic SQL profile and writes
+one new private Parquet file. Omit `--parquet` to print only the profile.
+Run counts distinguish positive, empty, failed and unknown outcomes. Cache
+hits are a separate count of affected runs. Groups show observations and
+distinct non-null values by module and type. The profile reports missing
+values, observation times, source hosts and unlinked legacy findings.
+
+The [snapshot limits](EVIDENCE_SCHEMA.md#offline-snapshots) apply. No
+provider request, recovery or user SQL is executed. Exit 2 indicates missing
+dependencies, an invalid or busy case, a refused destination or an analysis
+error. Check the slug, run `verify-case` and choose an unused file name.
+Keep the export private. Delete it separately when no longer required.
+
 ## Evidence recovery and retention
 
 Evidence schema 1.0 includes the package version, run ID, source, and status.

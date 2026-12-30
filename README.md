@@ -47,6 +47,9 @@ python3 -m venv .venv
 
 # Optional terminal interface
 .venv/bin/python -m pip install -e ".[tui]"
+
+# Optional offline SQL profiles and Parquet output
+.venv/bin/python -m pip install --only-binary duckdb -e ".[analytics]"
 ```
 
 For development, use the pinned uv toolchain and the checked-in lockfile.
@@ -54,8 +57,8 @@ See the [development setup](INSTALL.md#development-setup) to install uv.
 For an optional isolated Linux check, see the [rootless Podman validation runbook](docs/PODMAN_VALIDATION.md).
 
 ```bash
-uv sync --locked --extra tui
-uv run --locked --extra tui pytest -q
+uv sync --locked --extra tui --extra analytics
+uv run --locked --no-sync pytest -q
 ```
 
 See [INSTALL.md](INSTALL.md) for optional local tools, API keys, and proxy/Tor
@@ -218,6 +221,11 @@ separate location. Case contents are ignored by Git.
 Use `robinshood verify-case example-com` to inspect an existing case without
 recovery. See [the evidence contract](docs/EVIDENCE_SCHEMA.md) for receipt
 fields, compatibility and exit codes.
+
+The [optional analytics command](docs/OPERATOR_GUIDE.md#offline-case-analytics)
+profiles one verified case offline. It can write a private Parquet file of
+selected findings outside case storage. The core installation and TUI work
+without DuckDB.
 
 ## Modules
 

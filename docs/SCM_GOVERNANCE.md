@@ -100,10 +100,9 @@ Hosted CI installs the exact version in `.uv-version` using a SHA-pinned
 `setup-uv` action. Jobs check the lock and synchronize selected groups with
 `--locked`; matrix jobs explicitly select and verify their interpreter.
 Package builds remain isolated, and the clean-wheel script independently tests
-the public pip core and TUI installations. The security job audits a locked
-export of the application and legacy `dev` extra (excluding the project itself),
-the same scope as the former constrained `pip freeze` audit. Bandit and the
-secret scan remain separate checks.
+the public pip core, TUI and analytics installations. The security job audits a locked
+export of third-party dependencies for the application, analytics and legacy
+`dev` extras. Bandit and the secret scan remain separate checks.
 
 Keep `constraints/ci.txt` and the public `dev` extra for existing pip consumers
 until their uses are independently reviewed. Dependabot's pip and Actions

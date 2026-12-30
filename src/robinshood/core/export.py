@@ -3,6 +3,9 @@ from __future__ import annotations
 import itertools
 import os
 import re
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -21,6 +24,23 @@ _SAFE_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 class ExportError(Exception):
     """Raised for conditions the user needs to act on, not bugs."""
+
+
+@contextmanager
+def new_export(root: Path, path: Path, suffix: str) -> Iterator[Path]:
+    """Install a new private file outside case storage without replacing anything."""
+    dest = path.absolute()
+    if dest.suffix != suffix or dest.is_relative_to(os.path.realpath(root)):
+        raise ValueError(f"choose a new {suffix} file outside the case root")
+    parent = Path(os.path.realpath(dest.parent, strict=True))
+    if parent != dest.parent or dest.is_symlink() or dest.exists():
+        raise ValueError("export path must be new and use a direct parent directory")
+    with tempfile.TemporaryDirectory(dir=dest.parent) as scratch:
+        staged = Path(scratch) / ("output" + suffix)
+        yield staged
+        staged.chmod(0o600)
+        # A racing destination creator wins. Never truncate their file.
+        os.link(staged, dest)
 
 
 def default_limit(env: dict | None = None) -> int:

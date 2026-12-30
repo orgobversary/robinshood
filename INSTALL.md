@@ -23,8 +23,22 @@ terminal interface or third-party OSINT binaries.
 .venv/bin/robinshood tui
 ```
 
-Without the extra, `robinshood tui` exits with an installation hint; every CLI
-workflow remains available.
+Without the extra, `robinshood tui` exits with an installation hint.
+
+## Optional case analytics
+
+From the checkout, install the analytics extra in the same virtual
+environment to enable [offline case profiles](docs/OPERATOR_GUIDE.md#offline-case-analytics).
+
+```bash
+.venv/bin/python -m pip install --only-binary duckdb -e ".[analytics]"
+.venv/bin/robinshood analyze-case --help
+```
+
+The first command requires a compatible native DuckDB wheel. If none is
+available, pip stops without building DuckDB. The second prints the case
+and export arguments offline. Running analysis without the extra exits
+with an installation hint. No separate database server is required.
 
 ## Development setup
 
@@ -42,10 +56,10 @@ Follow the installer's PATH instructions and check that `uv --version` reports
 for other platforms. From the project root:
 
 ```bash
-uv sync --locked --extra tui
+uv sync --locked --extra tui --extra analytics
 uv pip check
-uv run --locked --extra tui pytest -q --cov=robinshood
-uv run --locked robinshood list
+uv run --locked --no-sync pytest -q --cov=robinshood
+uv run --locked --no-sync robinshood list
 ```
 
 uv manages the project environment in `.venv`. To keep an existing pip
@@ -56,7 +70,8 @@ supports Python 3.10 and newer, and CI tests 3.10 through 3.14.
 
 The default `dev` group installs all engineering tools, including Textual for
 offline TUI tests. Use `uv sync --locked --no-default-groups` for core only
-or add `--extra tui` for the terminal interface. Use the same group and extra
+or add `--extra tui` for the terminal interface and `--extra analytics` for
+DuckDB. Use the same group and extra
 flags with `uv run` to retain the selected environment. The public pip
 `.[dev]` extra continues to install its historical test dependencies during
 the CI transition. See [Contributing](CONTRIBUTING.md) for lock updates.

@@ -23,6 +23,7 @@ Repository = "https://github.com/orgobversary/robinshood"
 Issues = "https://github.com/orgobversary/robinshood/issues"
 
 [project.optional-dependencies]
+analytics = ["duckdb>=1.5.6,<1.6"]
 tui = ["textual>=0.60"]
 dev = ["pytest>=8", "pytest-asyncio>=0.23", "textual>=0.60"]
 

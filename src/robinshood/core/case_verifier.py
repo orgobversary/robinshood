@@ -5,8 +5,11 @@ from __future__ import annotations
 import fcntl
 import json
 import math
+import os
+import stat
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID
@@ -48,7 +51,7 @@ def _run_id(row: dict, location: str, issues: list[str]) -> str | None:
     return None
 
 
-def _utc_timestamp(value: object) -> bool:
+def is_utc_timestamp(value: object) -> bool:
     if not isinstance(value, str) or len(value) != 20:
         return False
     try:
@@ -73,7 +76,7 @@ def _receipt_issues(row: dict) -> Iterator[str]:
     if not isinstance(row.get("source"), str):
         yield "invalid or missing source"
     for field in ("timestamp", "started_at", "finished_at"):
-        if not _utc_timestamp(row.get(field)):
+        if not is_utc_timestamp(row.get(field)):
             yield f"invalid or missing {field} (expected UTC seconds)"
     if not _nonnegative_number(row.get("duration_ms")):
         yield "invalid or missing duration_ms"
@@ -109,7 +112,11 @@ def _receipt_issues(row: dict) -> Iterator[str]:
         yield "uncached run has a max_cache_age_s"
 
 
-def _scan(directory: Path) -> tuple[list[str], list[str]]:
+def scan_case(
+    directory: Path,
+    read_rows: Callable[[Path, list[str]], Iterator[tuple[str, dict]]] = _rows,
+) -> tuple[list[str], list[str]]:
+    """Check records while the caller holds the case's read lock."""
     issues = [
         f"{marker}: pending {operation}; verification incomplete"
         for marker, operation in (
@@ -124,7 +131,7 @@ def _scan(directory: Path) -> tuple[list[str], list[str]]:
 
     evidence: dict[str, tuple[str, int | None]] = {}
     duplicates: set[str] = set()
-    for location, row in _rows(directory / "evidence.jsonl", issues):
+    for location, row in read_rows(directory / "evidence.jsonl", issues):
         if "schema_version" in row and row["schema_version"] != "1.0":
             issues.append(f"{location}: unsupported evidence schema_version")
         run_id = _run_id(row, location, issues)
@@ -149,7 +156,7 @@ def _scan(directory: Path) -> tuple[list[str], list[str]]:
 
     observed: Counter[str] = Counter()
     for filename, kind in (("findings.jsonl", "finding"), ("contacts.jsonl", "contact")):
-        for location, row in _rows(directory / filename, issues):
+        for location, row in read_rows(directory / filename, issues):
             run_id = _run_id(row, location, issues)
             if run_id is None:
                 if "run_id" not in row and "schema_version" not in row:
@@ -165,13 +172,14 @@ def _scan(directory: Path) -> tuple[list[str], list[str]]:
                 f"{location}: finding count mismatch for run_id {run_id} "
                 f"(expected {expected}, found {observed[run_id]})"
             )
-    for _ in _rows(directory / "labels.jsonl", issues):
+    for _ in read_rows(directory / "labels.jsonl", issues):
         pass
     return issues, legacy
 
 
-def verify_case(root: Path, slug: str) -> tuple[list[str], list[str]]:
-    """Return integrity issues and legacy row locations for an existing case."""
+@contextmanager
+def case_directory(root: Path, slug: str, *, wait: bool = True) -> Iterator[Path]:
+    """Share an existing lock without creating files or performing recovery."""
     if slug != slugify(slug):
         raise ValueError("Provide the exact case directory slug")
     directory = root / slug
@@ -179,10 +187,19 @@ def verify_case(root: Path, slug: str) -> tuple[list[str], list[str]]:
         raise ValueError(f"No case directory named {slug!r}")
 
     try:
-        lock = (directory / ".lock").open("rb")
+        fd = os.open(directory / ".lock", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except FileNotFoundError:
         # Legacy cases may have no lock inode. Do not create one to inspect them.
-        return _scan(directory)
-    with lock:
-        fcntl.flock(lock, fcntl.LOCK_SH)
-        return _scan(directory)
+        yield directory
+        return
+    with os.fdopen(fd, "rb") as lock:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("expected a regular case lock")
+        fcntl.flock(lock, fcntl.LOCK_SH if wait else fcntl.LOCK_SH | fcntl.LOCK_NB)
+        yield directory
+
+
+def verify_case(root: Path, slug: str) -> tuple[list[str], list[str]]:
+    """Return integrity issues and legacy row locations for an existing case."""
+    with case_directory(root, slug) as directory:
+        return scan_case(directory)

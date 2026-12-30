@@ -15,15 +15,15 @@ continue to use their current configuration during the transition.
 
 ```bash
 uv lock --check
-uv sync --locked --extra tui
+uv sync --locked --extra tui --extra analytics
 uv pip check
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-uv run --locked mypy src/robinshood
-uv run --locked --extra tui pytest -q --cov=robinshood --cov-report=term-missing
-uv run --locked bandit -c pyproject.toml -r src/robinshood
-uv run --locked robinshood --help
-uv run --locked robinshood list
+uv run --locked --no-sync ruff check .
+uv run --locked --no-sync ruff format --check .
+uv run --locked --no-sync mypy src/robinshood
+uv run --locked --no-sync pytest -q --cov=robinshood --cov-report=term-missing
+uv run --locked --no-sync bandit -c pyproject.toml -r src/robinshood
+uv run --locked --no-sync robinshood --help
+uv run --locked --no-sync robinshood list
 git diff --check
 ```
 
@@ -36,13 +36,15 @@ extra controls what wheel consumers install. The legacy public `dev` extra
 remains available for pip consumers and the existing CI workflows. Review
 its removal separately after Phase 3 migrates CI and callers have notice.
 
-For a local advisory scan, export the locked third-party dependencies covered
-by CI's application and legacy development install:
+The matrix requires the `analytics` extra for real SQL and Parquet tests.
+Without DuckDB, local pytest runs skip those integration cases. For a local
+advisory scan, export the same third-party application, analytics and legacy
+development dependencies as CI.
 
 ```bash
 audit_input=$(mktemp)
-uv export --locked --no-default-groups --extra dev --no-emit-project --output-file "$audit_input" >/dev/null
-uv run --locked pip-audit --strict --require-hashes -r "$audit_input"
+uv export --locked --no-default-groups --extra dev --extra analytics --no-emit-project --output-file "$audit_input" >/dev/null
+uv run --locked --no-sync pip-audit --strict --require-hashes -r "$audit_input"
 ```
 
 ## Offline experiments
