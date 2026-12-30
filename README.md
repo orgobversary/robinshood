@@ -227,6 +227,10 @@ to compare two explicitly selected successful runs without re-running a
 module. It reports repeated observations, selected metadata changes and
 references to the original records.
 
+Use [`report-case`](docs/OPERATOR_GUIDE.md#standalone-case-reports) for a
+standalone Markdown summary or a directed GraphML file. Both show existing
+case records, preserve repeated findings and work offline in the core install.
+
 The [optional analytics command](docs/OPERATOR_GUIDE.md#offline-case-analytics)
 profiles one verified case offline. It can write a private Parquet file of
 selected findings outside case storage. The core installation and TUI work

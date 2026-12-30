@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add offline `report-case` Markdown and GraphML reports with explicit
+  evidence links, separate repeated observations and private new files.
 - Add `compare-runs` for offline, line-referenced differences between
   successful case observations, including selected metadata changes.
 - Add offline `analyze-case` profiles and optional private Parquet output

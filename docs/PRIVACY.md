@@ -46,6 +46,12 @@ redacted values and run IDs, which can still identify people and services.
 They omit raw records, request paths, contact logs, options and error text.
 A finding value may itself be a URL. Store outputs outside version control.
 
+Standalone Markdown and GraphML reports include the case slug, run IDs,
+timestamps, source hosts and redacted finding values. They omit target
+fields, source paths, labels, contacts, errors, options and raw data.
+Treat values as sensitive and untrusted. Use a private offline viewer
+and delete report copies separately when retention ends.
+
 Cases and opt-in cache entries live on disk. Restrict access to the case root,
 exports, and backups. Older case files and cache entries may contain historical
 credentials. Sensitive-field redaction is applied when cases are read by

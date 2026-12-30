@@ -26,3 +26,27 @@ The read-only verifier inspects [versioned run receipts](EVIDENCE_SCHEMA.md)
 without constructing a recovery-capable case. It checks the persisted schema
 independently of current module definitions and correlates finding and contact
 IDs. It stops on pending recovery or retention markers.
+
+## Read-only case analysis
+
+The snapshot reader projects the same rows the verifier checks. All three
+commands below run locally. Only `analyze-case` imports DuckDB. Snapshot
+exports use a private staged file outside the case directory and an
+exclusive hard link to the final name. A failed write or a conflicting
+destination leaves the operator's existing files intact.
+
+```mermaid
+flowchart LR
+    Case[Case JSONL] --> Check[Verify and project bounded rows]
+    Check --> Profile[analyze-case]
+    Check --> Compare[compare-runs]
+    Check --> Report[report-case]
+    Profile --> SQL[Optional DuckDB]
+    SQL --> Parquet[Optional Parquet]
+    Compare --> Changes[Selected run differences]
+    Report --> Table[Markdown]
+    Report --> Graph[GraphML]
+    Parquet --> Write[Private new file]
+    Table --> Write
+    Graph --> Write
+```

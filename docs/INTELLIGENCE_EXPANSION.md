@@ -20,11 +20,11 @@ changes. Repository history and verification evidence establish milestone status
 | IE-08 | Read one public Crossref work or member record | IE-07 | MERGED in [#26](https://github.com/orgobversary/robinshood/pull/26) at `2e2e3473479c64fae394f61e5b3e6039870a09e5`. The baseline passed 602 tests. The first 54 cases failed without the adapter. All 32 adapter branches ran. The isolated core wheel passed 177 tests on Python 3.10 with HTTPX 0.27.0. The candidate passed 659 tests per interpreter at 85.98–86.03% combined coverage. All 16 pre-merge checks passed. |
 | IE-09 | Observe HTTPS status and peer certificate dates for one configured owned service | IE-08 | MERGED in [#27](https://github.com/orgobversary/robinshood/pull/27) at `9a4c2c4f4dd3fd2ec636f7d7bef333752ddc25c1`. The baseline passed 659 tests. The initial 50 cases failed without the monitor. Review added coverage for invalid dates and protocol error privacy. All 12 monitor branches ran. A Python 3.10 wheel with HTTPX 0.27.0 passed 93 tests. The candidate passed 716 tests per interpreter at 87.03–87.08% combined coverage. All 16 pre-merge checks passed. |
 | IE-10 | Profile a verified case with optional DuckDB and export findings to Parquet | IE-09 | MERGED in [#28](https://github.com/orgobversary/robinshood/pull/28) at `a369bfa2ab5681b6b998d64f632a8a47d90f678b`. The baseline passed 716 tests. All 37 initial cases failed without the command. Review added legacy race, file identity and symlink checks. All 44 branches in analytics and snapshot code ran. Rootless Podman passed the offline suite and three isolated wheel checks. The candidate passed 770 tests per interpreter at 87.75–87.80% combined coverage. All 16 pre-merge checks passed. |
-| IE-11 | Compare two explicitly selected historical runs offline | IE-10 | VERIFIED locally. The baseline passed 770 tests. The initial 33 cases failed without the command. All 32 comparison branches ran. The isolated Python 3.10 core wheel passed 120 tests without DuckDB or Textual. The candidate passed 813 tests per interpreter at 88.15–88.19% combined coverage. |
+| IE-11 | Compare two explicitly selected historical runs offline | IE-10 | MERGED in [#29](https://github.com/orgobversary/robinshood/pull/29) at `2703637fed66966b3d15fb855190a0aff2bc919a`. The baseline passed 770 tests. The initial 33 cases failed without the command. All 32 comparison branches ran. The isolated Python 3.10 core wheel passed 120 tests without DuckDB or Textual. The candidate passed 813 tests per interpreter at 88.15–88.19% combined coverage. All 16 pre-merge checks passed. |
+| IE-12 | Write standalone Markdown and GraphML reports from stored evidence links | IE-11 | VERIFIED locally. The baseline passed 813 tests. The first 28 cases failed without the command. Review caught an ambiguous empty value in Markdown. All 22 reporting branches ran. The isolated Python 3.10 core wheel passed 129 tests. Each format handled 50,000 synthetic findings. The candidate passed 847 tests per interpreter at 88.42–88.46% combined coverage. |
 
-Later plan items cover historical archives, local supplied documents,
-publications and datasets, owned-service monitoring, analytical exports,
-historical comparisons, reporting, and release validation.
+IE-13 covers packaging, documentation and release validation. Creating a
+tag or publishing a release requires a separate maintainer decision.
 
 ## ADR 01 — Separate the query from answer interpretation
 
@@ -137,6 +137,15 @@ collection and replay, never proof of the current state of a service.
 The comparison uses the core install. SQL and Parquet retain their previous
 column lists.
 
+## ADR 12 — Use stored run links for standalone case reports
+
+Use the read-only snapshot and private export path for one `report-case`
+output at a time. Keep receipt and finding nodes distinct by source line,
+even when their contents match. Link a finding to a run only by its
+verified UUID. A legacy finding without a link belongs directly to the
+case. No inferred edges, follow-up requests or graph library are needed.
+Preserve the existing Obsidian exporter and companion notes separately.
+
 ## Testing matrix
 
 | Area | Evidence |
@@ -158,4 +167,5 @@ column lists.
 | Owned HTTPS | `tests/test_owned_service.py` and `tests/test_tui.py` cover host grammar, configuration, approval, refused sweeps, typed endpoints, blocked rotation, redirects, unread bodies, transient retries, certificate precision, error minimization, cache bypass, proxy redaction and verified receipts. |
 | Case analytics | `tests/test_analytics.py` checks missing dependencies, schema and outcome counts, duplicate and legacy rows, canonical UUIDs, redaction, malformed records, pending operations, lock contention, input limits, changed files, restricted SQL, no-clobber output and Parquet readback. The Python matrix loads DuckDB explicitly. Wheel checks isolate core, TUI and analytics. |
 | Historical comparison | `tests/test_comparison.py` exercises explicit UUIDs, one or two cases, document digest scope, failed versus empty runs, time order, cache metadata, source and option mismatches, duplicate counts, selected metadata changes, conflicting captures, deterministic limits, redaction and unchanged inputs. |
+| Case reports | `tests/test_reporting.py` checks GraphML structure and references, repeated and unlinked observations, Markdown summaries, empty and failed runs, format isolation, redaction, control and markup escaping, output limits, refusal of invalid cases and existing paths, and byte preservation. |
 | Compatibility and security gates | Run through the existing Python 3.10–3.14 matrix, branch-enabled coverage, Ruff, formatting, mypy, Bandit, pip-audit, secret scan and wheel checks. See [SCM governance](SCM_GOVERNANCE.md). |
