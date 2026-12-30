@@ -96,6 +96,29 @@ not establish a conflict. Each affected group counts once. Inspect the
 referenced rows before drawing conclusions. This cannot verify archived
 bytes, infer relationships between identities or establish source independence.
 
+## Standalone report links
+
+`report-case` preserves physical line order within each file. References
+use one-based lines, including gaps from blank lines. The Markdown tables
+show missing values as an em dash and present fields as quoted code.
+Backslashes, controls, direction overrides and unsafe markup characters
+use visible `\uXXXX` escapes. Both formats retain one record for every
+observation, including repeats. A finding that names a different module
+from its linked schema 1.0 receipt stops the report.
+
+The directed GraphML uses string attributes. It omits unavailable fields
+and preserves empty strings as present data elements. Controls and
+backslashes use the same visible escapes. Node IDs are local to one snapshot.
+
+| Source | Relation | Destination | Basis |
+| --- | --- | --- | --- |
+| `case` | `has_run` | `run-N` | Receipt at `evidence.jsonl:N` |
+| `run-N` | `has_finding` | `finding-M` | Matching UUID at `findings.jsonl:M` |
+| `case` | `unlinked_finding` | `finding-M` | Historical finding without a run ID |
+
+Open the original case when investigating a reference. These links record
+provenance only. They make no claims about identity, ownership or affiliation.
+
 ## Operator check
 
 For an existing synthetic case in a private case root, set `CASE_ROOT` to the

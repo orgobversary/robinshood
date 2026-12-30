@@ -473,6 +473,32 @@ elapsed seconds and one-based evidence and finding line numbers.
 digest conflicts, cover the full comparison. `omitted` reports the number of
 hidden changed groups. See [comparison rules](EVIDENCE_SCHEMA.md#comparison-rules).
 
+## Standalone case reports
+
+Set `CASE_ROOT` to a trusted case root containing the existing synthetic
+case `demo`. Set `REPORT_DIR` to a private, existing directory outside that
+root. Each command reads one [verified snapshot](EVIDENCE_SCHEMA.md#offline-snapshots)
+offline using the core install. Use one output option per invocation.
+
+```bash
+robinshood --cases-dir "${CASE_ROOT:?}" report-case demo --markdown "${REPORT_DIR:?}/demo.md"
+robinshood --cases-dir "${CASE_ROOT:?}" report-case demo --graphml "${REPORT_DIR:?}/demo.graphml"
+```
+
+The first writes a summary and tables with receipt and finding references.
+The second writes a directed graph of the same recorded links. Use an offline
+GraphML viewer with remote content disabled. An unlinked historical finding
+has a case edge only. Matching values never create extra edges. Both commands
+print counts on success and leave the case unchanged. An empty case has
+zero runs and findings and a single case node.
+
+Choose a new path with the indicated suffix and no symlink components.
+The file is private (mode `0600`) and limited to 64 MiB. A failed check,
+inaccessible input, invalid destination or size overflow exits with `2`
+without publishing a partial report. There is no overwrite flag. Choose
+another filename to retain earlier reports. Use [Markdown export](#markdown-export)
+for managed Obsidian notes instead.
+
 ## Evidence recovery and retention
 
 Evidence schema 1.0 includes the package version, run ID, source, and status.

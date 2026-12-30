@@ -40,6 +40,7 @@ from robinshood.core.options import (
 )
 from robinshood.core.redaction import proxy_secrets, redact, redact_data
 from robinshood.core.registry import Registry, load_registry
+from robinshood.core.reporting import report_case
 from robinshood.core.runner import run_module
 from robinshood.core.sweep import SweepError, run_sweep, select_modules
 from robinshood.core.tor import (
@@ -705,6 +706,17 @@ def cmd_compare_runs(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report_case(args: argparse.Namespace) -> int:
+    runs, findings = report_case(
+        _cases_root(args.cases_dir),
+        args.case,
+        args.graphml or args.markdown,
+        graphml=args.graphml is not None,
+    )
+    print(f"Report written for {runs} runs, {findings} findings")
+    return 0
+
+
 def cmd_verify_case(args: argparse.Namespace) -> int:
     issues, legacy = verify_case(_cases_root(args.cases_dir), args.case)
     for location in legacy:
@@ -1013,6 +1025,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_compare.add_argument("--json", action="store_true", help="Emit the comparison as JSON")
     p_compare.set_defaults(func=cmd_compare_runs)
+
+    p_report = sub.add_parser("report-case", help="Report verified case relationships offline")
+    p_report.add_argument("case", help="Exact case directory slug")
+    output = p_report.add_mutually_exclusive_group(required=True)
+    output.add_argument("--markdown", type=Path, help="New .md report outside case storage")
+    output.add_argument("--graphml", type=Path, help="New .graphml file outside case storage")
+    p_report.set_defaults(func=cmd_report_case)
 
     p_prune = sub.add_parser("prune-cases", help="Report cases older than a retention period")
     p_prune.add_argument(
