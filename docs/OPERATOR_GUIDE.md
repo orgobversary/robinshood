@@ -443,6 +443,36 @@ dependencies, an invalid or busy case, a refused destination or an analysis
 error. Check the slug, run `verify-case` and choose an unused file name.
 Keep the export private. Delete it separately when no longer required.
 
+## Historical run comparison
+
+Use the `run_id` fields of two successful `evidence.jsonl` receipts in
+`demo`. Set `CASE_ROOT`, `BEFORE` and `AFTER` locally. The core CLI reads
+the verified case offline and prints JSON. It creates no files and loads
+no provider or database.
+
+```bash
+robinshood --cases-dir "${CASE_ROOT:?}" compare-runs demo \
+  "${BEFORE:?}" "${AFTER:?}" --json
+```
+
+Use `--after-case later` if the second run is in another case under the same
+root. The two filesets are read separately. Both runs must have distinct
+UUIDs, schema 1.0 receipts and matching module, target, source and options.
+Place the earlier finish time first. Same-second runs use the supplied order.
+Two successful local document inspections can compare different digests.
+Only the stored digests and metadata are read. An invalid selection, failed
+run or unverifiable snapshot exits 2 without a difference report.
+
+The result counts added, removed, changed and unchanged groups. A removal
+means the later successful result lacks that observation. A cache replay,
+a limited upstream response or two records from the same provider cannot
+establish a live change or independent corroboration. Check each side's
+finish time, cache flag and maximum replay age. The report includes the
+elapsed seconds and one-based evidence and finding line numbers.
+`--limit` accepts 1–1000 changed groups (default 100). Counts, including
+digest conflicts, cover the full comparison. `omitted` reports the number of
+hidden changed groups. See [comparison rules](EVIDENCE_SCHEMA.md#comparison-rules).
+
 ## Evidence recovery and retention
 
 Evidence schema 1.0 includes the package version, run ID, source, and status.

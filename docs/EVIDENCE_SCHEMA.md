@@ -70,6 +70,32 @@ Unlinked findings remain separate. Unknown outcomes include receipts without
 enough information to determine a positive or empty success. No historical
 record is migrated. The profile counts runs with no findings separately.
 
+## Comparison rules
+
+`compare-runs` groups by finding type, redacted value and source host.
+Groups sort in that order, with an absent host first. Case, Unicode spelling
+and empty values are preserved. Record order and collection timestamps do
+not affect equality. The report lists source lines for both sides and omits
+raw payloads. Repeating an entire group changes its count. A changed mix of
+metadata variants also sets `metadata_changed`.
+
+| Adapter | Additional fields compared from `raw` |
+| --- | --- |
+| `wayback_cdx` | `timestamp`, `digest`, `statuscode`, `mimetype` |
+| `wayback_available` | `timestamp`, `status` |
+| `owned_service` | `hsts_present`, `tls_dates_available`, `valid_from` |
+| `software_pypi` | `release`, `sha256`, `size`, `yanked`, `requires_python` |
+| `crossref_metadata` | `issued`, `title`, `publisher`, `type`, `primary_name`, `total_dois` |
+| `dns_doh` | `name`, `type`. Resolver TTL changes are ignored. |
+| `document_metadata` | `format`, `size_bytes`. The digest is the finding value. |
+
+Other adapters compare only the group keys and counts. For a CDX URL at
+the same valid capture second, differing sets of known provider digests
+flag a potential conflict. Missing digests and different capture times do
+not establish a conflict. Each affected group counts once. Inspect the
+referenced rows before drawing conclusions. This cannot verify archived
+bytes, infer relationships between identities or establish source independence.
+
 ## Operator check
 
 For an existing synthetic case in a private case root, set `CASE_ROOT` to the

@@ -222,6 +222,11 @@ Use `robinshood verify-case example-com` to inspect an existing case without
 recovery. See [the evidence contract](docs/EVIDENCE_SCHEMA.md) for receipt
 fields, compatibility and exit codes.
 
+Use [`compare-runs`](docs/OPERATOR_GUIDE.md#historical-run-comparison)
+to compare two explicitly selected successful runs without re-running a
+module. It reports repeated observations, selected metadata changes and
+references to the original records.
+
 The [optional analytics command](docs/OPERATOR_GUIDE.md#offline-case-analytics)
 profiles one verified case offline. It can write a private Parquet file of
 selected findings outside case storage. The core installation and TUI work

@@ -36,6 +36,11 @@ records. A digest can still identify a known document or link repeated
 observations. The path may appear in shell history or process listings.
 Choose a case slug without personal information.
 
+Run comparisons print redacted finding values, source hosts, case slugs,
+run IDs and file line numbers. Keep terminal captures and redirected output
+as private as the case files. The comparison omits full options, provider
+payloads and diagnostics. Matching redacted values can hide differences.
+
 Analytics profiles omit finding values. Optional Parquet exports include
 redacted values and run IDs, which can still identify people and services.
 They omit raw records, request paths, contact logs, options and error text.
